@@ -5000,22 +5000,75 @@ const ENG={
   civic:{c:4,r:7000,i:850,w:'i4',tb:.9,lp:1.1,sub:.1,det:0,gr:.2},
   lancer:{c:4,r:7500,i:900,w:'i4',tb:1,lp:1.1,sub:.15,det:.003,gr:.25},
   impreza:{c:4,r:7000,i:850,w:'flat',tb:.9,lp:.9,sub:.45,det:.018,gr:.3},
-  camaro:{c:8,r:6500,i:700,w:'v8',tb:0,lp:.8,sub:.6,det:.006,gr:.3},
-  mustang:{c:8,r:7500,i:750,w:'v8',tb:0,lp:1.05,sub:.5,det:.005,gr:.3,sc:1},
+  camaro:{c:8,r:6500,i:700,w:'v8',tb:0,lp:.7,sub:.95,det:.006,gr:.3},
+  mustang:{c:8,r:7500,i:750,w:'v8',tb:0,lp:.9,sub:.85,det:.005,gr:.3,sc:1},
   porsche:{c:6,r:7500,i:800,w:'flat',tb:.5,lp:1.0,sub:.25,det:.01,gr:.2},
   huracan:{c:10,r:8500,i:850,w:'v10',tb:0,lp:1.6,sub:.15,det:.002,gr:.15},
   gto:{c:8,r:5800,i:650,w:'v8',tb:0,lp:.6,sub:.75,det:.01,gr:.4},
   bugatti:{c:8,r:6400,i:750,w:'w16',tb:1.3,lp:.75,sub:.5,det:.003,gr:.2},
-  aston:{c:8,r:7000,i:750,w:'v8',tb:.7,lp:.95,sub:.45,det:.004,gr:.25},
+  aston:{c:8,r:7000,i:750,w:'v8',tb:.7,lp:.85,sub:.75,det:.004,gr:.25},
   lotus:{c:6,r:7000,i:850,w:'v6',tb:0,lp:1.1,sub:.2,det:.002,gr:.15,sc:1},
-  bmw:{c:8,r:8300,i:900,w:'v8',tb:0,lp:1.5,sub:.3,det:.002,gr:.15}
+  bmw:{c:8,r:8300,i:900,w:'v8',tb:0,lp:1.2,sub:.6,det:.002,gr:.15}
 };
 const FR=[.17,.31,.46,.62,.8,1];
 function mkWave(h){const re=new Float32Array(h.length+1),im=new Float32Array(h.length+1);for(let i=0;i<h.length;i++)im[i+1]=h[i];return AC.createPeriodicWave(re,im);}
 function noiseSrc(){const n=AC.createBufferSource();n.buffer=noiseBuf;n.loop=true;n.start(0,Math.random()*1.5);return n;}
+const ENGSMP='sounds/motor4.mp3';
+const S4=['civic','lancer','impreza'],S8=['camaro','mustang','aston','bmw'];
+const SUPREV='sounds/super_rev.mp3',SUPIDLE='sounds/super_ralenti.mp3';
+const VETL='sounds/v8clasico.mp3';
+const ROTREV='sounds/rotativo_rev.mp3';
+const ROTIDLE='sounds/rotativo_ralenti.mp3';
+const NITRO='sounds/nitro.mp3';
+const DRIFTS='sounds/derrape.mp3';let DRF=null;
+const SSUP={huracan:1,lotus:1,bugatti:.8,rx7:1,gto:1};let SP2=null,NITB=null;
+const SETM={huracan:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},lotus:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},bugatti:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},
+  rx7:{rev:ROTREV,idle:ROTIDLE,a:.7,b:.8},gto:{rev:VETL,idle:VETL,a:.7,b:.75,ia:.62}};
+const SPB={};
+function loadSup(){if(!AC)return;
+  const dec=(d,cb)=>{fetch(d).then(r=>r.arrayBuffer()).then(ab=>AC.decodeAudioData(ab,cb,()=>{})).catch(()=>{});};
+  if(!NITB){NITB='x';dec(NITRO,b=>{NITB=b;});}
+  if(!DRF){DRF={ready:false};dec(DRIFTS,b=>{const src=AC.createBufferSource();src.buffer=b;src.loop=true;const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(AC.destination);src.start();DRF.src=src;DRF.g=g;DRF.ready=true;});}
+  const m=SPEC.model;if(!SETM[m]||SPB[m])return;SPB[m]={ready:false};const S=SETM[m];
+  dec(S.rev,b1=>dec(S.idle,b2=>{
+    const mk=buf=>{const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=8000;const g=AC.createGain();g.gain.value=0;src.connect(lp);lp.connect(g);g.connect(AC.destination);src.start();return {src,g,lp};};
+    SPB[m].rev=mk(b1);SPB[m].idle=mk(b2);SPB[m].ready=true;}));
+}
+const SFX={};let sfxReq=false;
+function loadSfx(){if(sfxReq||!AC)return;sfxReq=true;for(const n of ['choque','choque_leve','claxon','chirrido'])fetch('sounds/'+n+'.mp3').then(r=>r.arrayBuffer()).then(ab=>AC.decodeAudioData(ab,b=>{SFX[n]=b;},()=>{})).catch(()=>{});}
+function sfx(n,vol,rate,pan){if(!AC||muted||!SFX[n])return false;try{const src=AC.createBufferSource();src.buffer=SFX[n];src.playbackRate.value=rate||1;const g=AC.createGain();g.gain.value=vol;
+  if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;src.connect(g);g.connect(p);p.connect(AC.destination);}else{src.connect(g);g.connect(AC.destination);}src.start();return true;}catch(e){return false;}}
+let ES=null,PSB=null;const PASSD='sounds/pasada.mp3';
+function loadPass(){if(PSB||!AC)return;PSB='x';try{fetch(PASSD).then(r=>r.arrayBuffer()).then(ab=>AC.decodeAudioData(ab,b=>{PSB=b;},()=>{})).catch(()=>{});}catch(e){}}
+/* pasada de un auto: el pico del sample (1.8 s) coincide con el momento en que se cruzan */
+function passCheck(){
+  if(!PSB||PSB==='x'||muted||state!=='play')return;
+  for(const e of ALLC){
+    if(!e.mesh||!e.mesh.visible||e.kind==='police')continue;
+    const ds=e.s-P.s,rel=P.v-(e.v||0),dl=Math.abs(e.lat-P.lat);
+    if(Math.abs(ds)>160||dl>9||Math.abs(rel)<7){e.pk=0;continue;}
+    const tt=(rel>0?-ds:ds)/Math.abs(rel);
+    if(tt>0&&tt<1.8/Math.min(1.6,Math.max(.8,Math.abs(rel)/25))&&!e.pk){
+      e.pk=1;const rate=Math.min(1.6,Math.max(.8,Math.abs(rel)/25));
+      const src=AC.createBufferSource();src.buffer=PSB;src.playbackRate.value=rate;
+      const g=AC.createGain();g.gain.value=Math.min(1,.35+Math.abs(rel)/60)*(dl<4?1:.6);
+      const pn=AC.createStereoPanner?AC.createStereoPanner():null;
+      if(pn){pn.pan.value=clamp((e.lat-P.lat)/7,-1,1);src.connect(g);g.connect(pn);pn.connect(AC.destination);}else{src.connect(g);g.connect(AC.destination);}
+      src.start();
+    }
+  }
+}
+function loadEngSample(){if(ES||!AC)return;ES={ready:false};try{
+  fetch(ENGSMP).then(r=>r.arrayBuffer()).then(ab=>AC.decodeAudioData(ab,buf=>{
+    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;
+    const g=AC.createGain();g.gain.value=0;src.connect(lp);lp.connect(g);g.connect(AC.destination);src.start();
+    Object.assign(ES,{ready:true,src,lp,g});
+  },()=>{})).catch(()=>{});}catch(e){}}
 function audioStart(){try{
   AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
   if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.2+(Math.random()*2-1)*.8;d[i]=b;}}
+  loadEngSample();loadPass();loadSfx();
   if(!EV){
     const m=AC.createGain();m.gain.value=0;
     const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=.7;
@@ -5034,7 +5087,7 @@ function audioStart(){try{
   $('mbtn').style.display='block';}catch(e){}}
 function setEng(){const e=ENG[SPEC.model]||ENG.skyline;engFor=SPEC.model;const w=mkWave(WAVES[e.w]);EV.o1.setPeriodicWave(w);EV.o2.setPeriodicWave(w);EV.o3.type='sine';EV.e=e;}
 function blow(k){if(!AC||muted||!EV)return;try{const t=AC.currentTime,n=noiseSrc(),f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=2200;const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12*k,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.45);n.connect(f);f.connect(g);g.connect(AC.destination);setTimeout(()=>{try{n.stop();}catch(e){}},600);}catch(e){}}
-function audioUpdate(){if(!EV)return;try{
+function audioUpdate(){if(!EV)return;try{passCheck();
   const t=AC.currentTime,live=state==='play'||state==='count'||state==='end'||state==='menu'||garageOn,on=!muted&&live;
   if(engFor!==SPEC.model)setEng();
   const e=EV.e,vm=SPEC.vm*1.06;let g=0;while(g<5&&P.v>vm*FR[g]*0.94)g++;
@@ -5055,14 +5108,51 @@ function audioUpdate(){if(!EV)return;try{
   EV.lp.frequency.setTargetAtTime((380+rr*2600)*e.lp*(.55+EV.thr*.55),t,.05);
   EV.nb.frequency.setTargetAtTime(500+rr*1600,t,.08);EV.ng.gain.setTargetAtTime(.18*(.3+EV.thr*.7)*(.4+rr),t,.06);
   const vol=(state==='menu'||garageOn?.05:state==='count'?.09:.11)*(.6+.4*EV.thr)*(P.nosOn?1.15:1);
-  EV.m.gain.setTargetAtTime(on?vol:0,t,.08);
+  const is4=S4.indexOf(SPEC.model)>=0,is8=S8.indexOf(SPEC.model)>=0;
+  EV.m.gain.setTargetAtTime(on?vol*(is4?.25:is8?.7:1):0,t,.08);
+  {const k=SSUP[SPEC.model],S=SETM[SPEC.model];loadSup();
+   for(const mm in SPB){const q=SPB[mm];if(q.ready&&mm!==SPEC.model){q.rev.g.gain.setTargetAtTime(0,t,.05);q.idle.g.gain.setTargetAtTime(0,t,.05);}}
+   const q=SPB[SPEC.model];
+   if(q&&q.ready&&S){
+     const kk=SPEC.model==='bugatti'?.8:1;
+     q.rev.src.playbackRate.setTargetAtTime((S.a+rr*S.b)*kk,t,.04);q.idle.src.playbackRate.setTargetAtTime(((S.ia||1)+rr*.9)*kk,t,.04);
+     const ri=clamp(1-rr/.32,0,1),rv=clamp(rr/.18,0,1);
+     const lv=on?vol*(.55+.45*EV.thr)*(P.nosOn?1.12:1):0;
+     q.rev.g.gain.setTargetAtTime(lv*rv*1.5,t,.06);q.idle.g.gain.setTargetAtTime(lv*ri*1.5,t,.06);
+     q.rev.lp.frequency.setTargetAtTime(SPEC.model==='bugatti'?2500+rr*3500:8000,t,.05);
+   }
+   if(k)EV.m.gain.setTargetAtTime(on?vol*.12:0,t,.08);
+   if(P.nosOn&&!EV.nosPrev&&state==='play'&&on&&NITB&&NITB!=='x'){const src=AC.createBufferSource();src.buffer=NITB;const g=AC.createGain();g.gain.value=.7;src.connect(g);g.connect(AC.destination);src.start();}
+   EV.nosPrev=P.nosOn;}
+  if(state==='play'&&on){
+    if(P.drifting&&!EV.drPrev&&P.v>20)sfx('chirrido',.55,.95+Math.random()*.1);
+    if(keys.B&&!EV.brPrev&&P.v>35)sfx('chirrido',.7,.9+Math.random()*.1);
+    EV.drPrev=P.drifting;EV.brPrev=keys.B;
+    EV.honkT=(EV.honkT||0)-0.016;
+    if(EV.honkT<=0){
+      for(const e of traffic){const ds=e.s-P.s;if(ds>6&&ds<20&&Math.abs(e.lat-P.lat)<2.6&&P.v-(e.v||0)>12){sfx('claxon',.5,.9+Math.random()*.25,clamp((e.lat-P.lat)/6,-1,1));EV.honkT=4+Math.random()*3;break;}}
+    }
+  }
+  if(DRF&&DRF.ready){
+    const dg=on&&state==='play'&&P.drifting?.14*clamp(Math.abs(P.slip)*4,.35,1):0;
+    DRF.g.gain.setTargetAtTime(dg,t,dg>0?.05:.12);
+    DRF.src.playbackRate.setTargetAtTime(clamp(.85+P.v/220,.85,1.2),t,.1);
+  }
+  if(ES&&ES.ready){
+    const use=is4||is8,rt=(0.42+rr*1.0)*(is8?.5:1);
+    ES.src.playbackRate.setTargetAtTime(rt,t,.04);
+    ES.lp.frequency.setTargetAtTime(is8?1500+rr*2500:3500+rr*5000,t,.05);
+    ES.g.gain.setTargetAtTime(on&&use?vol*(is8?2.4:1.9)*(.55+.45*EV.thr)*(P.nosOn?1.12:1):0,t,.08);
+  }
   const bo=(e.tb||0)*Math.max(0,rr-.25)*EV.thr;
   EV.ot.frequency.setTargetAtTime(1500+EV.rpm*(e.sc?.45:.7),t,.05);EV.tg.gain.setTargetAtTime(on&&state==='play'?bo*(e.sc?.012:.018)*(P.nosOn?1.6:1):0,t,.08);
-  EV.sg.gain.setTargetAtTime(on&&state==='play'&&P.drifting?Math.min(.11,Math.abs(P.slip)*.12):0,t,.06);
+  EV.sg.gain.setTargetAtTime(on&&state==='play'&&P.drifting?Math.min(.05,Math.abs(P.slip)*.05):0,t,.06);
   EV.tgn.gain.setTargetAtTime(on&&state==='play'&&P.scrape?Math.min(.14,P.v*.0025):0,t,.04);
 }catch(err){}}
 /* choque: golpe grave + chapa deformándose + metal que resuena + vidrio */
-function crash(k){if(!AC||muted)return;try{
+function crash(k){if(!AC||muted)return;
+  if(k>=.8){if(sfx('choque',Math.min(1,.55+k*.35),.95+Math.random()*.1))return;}else{if(sfx('choque_leve',Math.min(.9,.35+k),.95+Math.random()*.12))return;}
+  try{
   const t=AC.currentTime,out=AC.createGain();out.gain.value=Math.min(1.2,k);out.connect(AC.destination);
   const tone=(f0,f1,dur,gv,type)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(gv,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02);};
   const grain=(at,dur,type,fr,q,gv,fend)=>{const n=AC.createBufferSource();n.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(fr,t+at);if(fend)f.frequency.exponentialRampToValueAtTime(fend,t+at+dur);f.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(gv,t+at+.006);g.gain.exponentialRampToValueAtTime(.0008,t+at+dur);n.connect(f);f.connect(g);g.connect(out);n.start(t+at,Math.random()*1.5,dur+.05);};
