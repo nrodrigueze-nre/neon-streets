@@ -4267,6 +4267,33 @@ function shopTex(i){const [c,g]=cv(256,128);
 const shopMats=[0,1,2,3,4,5].map(i=>new THREE.MeshLambertMaterial({map:shopTex(i)}));
 const roofMat=new THREE.MeshLambertMaterial({color:0x8d9097}),ROOFG=new THREE.BoxGeometry(1,1,1);
 const NB=36,BSP=15;
+const BGLB={},BTGT={twin:15,double:28,corner:12,modular:30,shop:8,city:70,b05:45};
+const BCITY={bogota:['twin','double','corner','shop','modular'],medellin:['double','shop','corner','b05'],omaha:['twin','double','corner','shop','modular'],ibague:['corner','shop','twin'],
+  vancouver:['city','b05'],seattle:['city','b05','double'],losangeles:['city','b05','shop','corner'],barranquilla:['b05','shop','city']};
+function bAssign(b,c){
+  if(b.pw===undefined)return;
+  b.w=b.pw;b.d=b.pd;b.h=b.ph;b.useG=false;b.body.visible=b.shop.visible=b.roof.visible=true;b.sign.visible=b.psign;b.beacon=b.pbeacon;
+  if(b.glbs)for(const k in b.glbs)b.glbs[k].visible=false;
+  const lst=(BCITY[c.id]||[]).filter(id=>BGLB[id]);if(!lst.length||b.gRoll>0.45)return;
+  const id=lst[(b.gPick*lst.length)|0],T=BGLB[id];
+  if(!b.glbs)b.glbs={};let o=b.glbs[id];if(!o){o=T.tpl.clone(true);b.g.add(o);b.glbs[id]=o;}
+  for(const k in b.glbs)b.glbs[k].visible=(k===id);
+  b.useG=true;b.body.visible=b.shop.visible=b.roof.visible=false;b.sign.visible=false;b.beacon=false;
+  b.w=b.d=T.w;b.h=T.h;o.rotation.y=-b.side*Math.PI/2;
+}
+function bApplyAll(){if(CITYCFG)for(const b of blds)bAssign(b,CITYCFG);}
+async function loadBldGlb(id){
+  try{const r=await fetch('models/bld_'+id+'.glb.gz');if(!r.ok)return;const u=new Uint8Array(await r.arrayBuffer());
+    const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    new THREE.GLTFLoader().parse(buf,'',gltf=>{
+      const sc=gltf.scene;sc.updateMatrixWorld(true);
+      sc.traverse(o=>{if(o.isMesh){const cv=m=>{const n=new THREE.MeshLambertMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide});if(m.map){n.alphaTest=m.alphaMode==='MASK'?.5:0;}return n;};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material);}});
+      const box=new THREE.Box3().setFromObject(sc),size=new THREE.Vector3(),ctr=new THREE.Vector3();box.getSize(size);box.getCenter(ctr);
+      const k=Math.min(BTGT[id]/size.y,20/Math.max(size.x,size.z)),h=new THREE.Group();sc.position.set(-ctr.x,-box.min.y,-ctr.z);h.add(sc);h.scale.setScalar(k);
+      const w=new THREE.Group();w.add(h);BGLB[id]={tpl:w,w:Math.max(size.x,size.z)*k,h:size.y*k};bApplyAll();
+    },e=>console.warn('bld',id,e));
+  }catch(e){console.warn('bld load',id,e);}
+}
 const blds=[],SIGNG=new THREE.BoxGeometry(0.25,1.8,5.2),signMats={};
 const signMat=c=>signMats[c]||(signMats[c]=new THREE.MeshBasicMaterial({color:c}));
 for(let side=-1;side<=1;side+=2)for(let i=0;i<NB;i++){
@@ -4767,7 +4794,7 @@ function applyCity(c){
     b.shop.geometry.dispose();b.shop.geometry=mergeG([{g:new THREE.BoxGeometry(b.w+.5,4.6,b.d+.5),m:tr(0,2.3,0),su:Math.max(b.w,b.d)/8,sv:1}],false,true);b.shop.material=shopMats[(Math.random()*6)|0];
     b.roof.scale.set(rnd(1.6,3.2),rnd(1,2.2),rnd(1.6,3));b.roof.position.set(rnd(-1,1),b.h+b.roof.scale.y/2,rnd(-1,1));
     b.sign.visible=Math.random()<0.45;b.sign.material=signMat(signCols[(Math.random()*signCols.length)|0]);
-    b.sign.position.set(-b.side*(b.w/2+0.12),rnd(5,16),rnd(-b.d/3,b.d/3));b.beacon=b.h>52;
+    b.sign.position.set(-b.side*(b.w/2+0.12),rnd(5,16),rnd(-b.d/3,b.d/3));b.beacon=b.h>52;b.pw=b.w;b.pd=b.d;b.ph=b.h;b.pbeacon=b.beacon;b.psign=b.sign.visible;b.gRoll=Math.random();b.gPick=Math.random();bAssign(b,c);
   }
   CITYCFG=c;RB.gR[3]=c.water?-0.7:-0.05;RB.gR[4]=c.water?1/10:0;
   if(c.water){if(!waterMat)waterMat=new THREE.MeshPhongMaterial({color:0x2c6a90,specular:0xffffff,shininess:140,normalMap:waterTex,normalScale:new THREE.Vector2(.7,.7),envMap:ENV,combine:THREE.MixOperation,reflectivity:.45,side:THREE.DoubleSide});RB.gR[0].material=waterMat;}
@@ -5808,7 +5835,7 @@ loadModel('bugatti','glb_bugatti','body',M=>{M.flip=true;},/tire|tyre|rim/i);
 loadModel('aston','glb_aston','GTEAstonMartin_VantageGTE_2020PaintA_Material1',M=>{M.flip=true;},/Wheel1A/);
 loadModel('lotus','glb_lotus','paint_shader_opaque',M=>{M.flip=true;},/wheel_tire/);
 loadModel('t_corolla','x','',M=>{M.flip=true;});loadModel('t_jetta','x','',M=>{M.flip=true;});loadModel('t_mazda2','x','',M=>{M.flip=true;});loadModel('t_bus','x','',M=>{M.flip=true;});
-['pine','maple'].forEach(loadTreeGlb);
+['pine','maple'].forEach(loadTreeGlb);['twin','double','corner','modular','shop','city','b05'].forEach(loadBldGlb);
 loadModel('ager','x','',M=>{M.flip=true;M.recolor=true;});loadModel('huayra','x','body1',M=>{M.flip=true;});loadModel('apollo','x','Apollo_IntensaEmozione_2019Base_Material',M=>{M.flip=true;});loadModel('hoonicorn','x','Body_Paint',M=>{M.flip=true;});loadModel('f1','x','McLaren_F1_1993_By_Alex_Ka',M=>{M.flip=true;});
 loadModel('bmw','glb_bmw','body',M=>{M.flip=true;},/tire/i);
 initViaduct();
