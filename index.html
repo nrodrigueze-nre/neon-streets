@@ -4334,7 +4334,7 @@ function buildTrees(c){
   for(const t of trees){t.m.geometry=treeGeo;}
   curTreeCity=c.id;applyTreeGlb();
 }
-const TREEGLB={bogota:'maple',vancouver:'pine',medellin:'maple',omaha:'maple',seattle:'pine',ibague:'maple'},TPL={};let curTreeCity=null;
+const TREEGLB={bogota:'maple',vancouver:'pine',medellin:'maple',omaha:'maple',seattle:'pine',ibague:'maple',losangeles:'palm',barranquilla:'palm'},TH={palm:10},TPL={};let curTreeCity=null;
 function applyTreeGlb(){
   const id=TREEGLB[curTreeCity],T=id&&TPL[id];
   for(const t of trees){
@@ -4352,7 +4352,7 @@ async function loadTreeGlb(id){
       const sc=gltf.scene;sc.updateMatrixWorld(true);
       sc.traverse(o=>{if(o.isMesh){const cv=m=>{const n=new THREE.MeshLambertMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide});if(m.map){n.alphaTest=.5;if(m.map.encoding!==undefined)n.map.encoding=m.map.encoding;}return n;};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material);}});
       const box=new THREE.Box3().setFromObject(sc),size=new THREE.Vector3(),ctr=new THREE.Vector3();box.getSize(size);box.getCenter(ctr);
-      const k=8.5/size.y,h=new THREE.Group();sc.position.set(-ctr.x,-box.min.y,-ctr.z);h.add(sc);const w=new THREE.Group();w.add(h);h.scale.setScalar(k);
+      const k=(TH[id]||8.5)/size.y,h=new THREE.Group();sc.position.set(-ctr.x,-box.min.y,-ctr.z);h.add(sc);const w=new THREE.Group();w.add(h);h.scale.setScalar(k);
       TPL[id]=w;applyTreeGlb();
     },e=>console.warn('tree',id,e));
   }catch(e){console.warn('tree load',id,e);}
@@ -5835,7 +5835,7 @@ loadModel('bugatti','glb_bugatti','body',M=>{M.flip=true;},/tire|tyre|rim/i);
 loadModel('aston','glb_aston','GTEAstonMartin_VantageGTE_2020PaintA_Material1',M=>{M.flip=true;},/Wheel1A/);
 loadModel('lotus','glb_lotus','paint_shader_opaque',M=>{M.flip=true;},/wheel_tire/);
 loadModel('t_corolla','x','',M=>{M.flip=true;});loadModel('t_jetta','x','',M=>{M.flip=true;});loadModel('t_mazda2','x','',M=>{M.flip=true;});loadModel('t_bus','x','',M=>{M.flip=true;});
-['pine','maple'].forEach(loadTreeGlb);['twin','double','corner','modular','shop','city','b05'].forEach(loadBldGlb);
+['pine','maple','palm'].forEach(loadTreeGlb);['twin','double','corner','modular','shop','city','b05'].forEach(loadBldGlb);
 loadModel('ager','x','',M=>{M.flip=true;M.recolor=true;});loadModel('huayra','x','body1',M=>{M.flip=true;});loadModel('apollo','x','Apollo_IntensaEmozione_2019Base_Material',M=>{M.flip=true;});loadModel('hoonicorn','x','Body_Paint',M=>{M.flip=true;});loadModel('f1','x','McLaren_F1_1993_By_Alex_Ka',M=>{M.flip=true;});
 loadModel('bmw','glb_bmw','body',M=>{M.flip=true;},/tire/i);
 initViaduct();
