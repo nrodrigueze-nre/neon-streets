@@ -4393,7 +4393,7 @@ const bxm=(mat,w,h,d,x,y,z,p)=>{const m=new THREE.Mesh(UNIT,mat);m.scale.set(w,h
 const cyl=(mat,rt,rb,h,seg,x,y,z,p)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);p.add(m);return m;};
 const lmWinMats={};
 const lmWin=(h,d)=>{const k=h+'_'+d;return lmWinMats[k]||(lmWinMats[k]=new THREE.MeshLambertMaterial({map:winTex('glass',h)}));};
-function texBox(mat,w,h,d,x,y,z,p){const m=new THREE.Mesh(mergeG([tierGeo(w,h,d,0,0,0)],false,true),mat);m.position.set(x,y,z);p.add(m);return m;}
+function texBox(mat,w,h,d,x,y,z,p){const m=new THREE.Mesh(mergeG([tierGeo(w,h,d,0,0,0)],false,true),mat);m.position.set(x,y-h/2,z);p.add(m);return m;}
 function jitterG(geo,a,top){const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
   p.setX(i,x+Math.sin(x*0.37+z*0.91)*a);p.setZ(i,z+Math.cos(z*0.41+x*0.77)*a);if(y<top-2)p.setY(i,y+Math.sin(x*0.5+z*0.3)*a*0.6);}
   geo.computeVertexNormals();return geo;}
@@ -4770,10 +4770,16 @@ const SPECS=[
  {name:'Bugatti Veyron 16.4',model:'bugatti',color:0x1d3a8a,len:4.5,wid:2.0,bh:.5,cabH:.42,cabL:1.7,cabZ:.2,sp:1,vOff:9,vmax:407,t100:2.5,grip:1,fast:1},
  {name:'Aston Martin Vantage GTE',model:'aston',color:0xe8e8ee,len:4.6,wid:1.95,bh:.5,cabH:.42,cabL:1.7,cabZ:.2,sp:1,vOff:6,vmax:300,t100:3.4,grip:1,fast:1},
  {name:'Lotus Exige Cup 380',model:'lotus',color:0xff7a00,len:4.1,wid:1.85,bh:.5,cabH:.45,cabL:1.7,cabZ:.2,sp:1,vOff:2,vmax:280,t100:3.5,grip:1,fast:1},
- {name:'BMW M3 GT2',model:'bmw',color:0x2a6fd2,len:4.8,wid:1.95,bh:.55,cabH:.5,cabL:1.9,cabZ:.2,sp:1,vOff:5,vmax:300,t100:3.4,grip:1,fast:1}
+ {name:'BMW M3 GT2',model:'bmw',color:0x2a6fd2,len:4.8,wid:1.95,bh:.55,cabH:.5,cabL:1.9,cabZ:.2,sp:1,vOff:5,vmax:300,t100:3.4,grip:1,fast:1},
+ {name:'Koenigsegg Agera RS',model:'ager',color:0xd01818,len:4.3,wid:2.0,bh:.45,cabH:.4,cabL:1.6,cabZ:.1,sp:1,vOff:8,vmax:440,t100:2.8,grip:1,fast:1},
+ {name:'Pagani Huayra R',model:'huayra',color:0xd9a520,len:4.8,wid:2.0,bh:.45,cabH:.4,cabL:1.6,cabZ:.1,sp:1,vOff:8,vmax:370,t100:2.9,grip:1,fast:1},
+ {name:'Apollo Intensa Emozione',model:'apollo',color:0xc01020,len:4.9,wid:2.0,bh:.42,cabH:.4,cabL:1.6,cabZ:.1,sp:1,vOff:8,vmax:335,t100:2.7,grip:1,fast:1},
+ {name:'Hoonicorn Mustang V2',model:'hoonicorn',color:0x1a8fe0,len:4.7,wid:1.95,bh:.6,cabH:.46,cabL:1.8,cabZ:.35,sp:1,vOff:5,vmax:290,t100:2.1,grip:1},
+ {name:'McLaren F1',model:'f1',color:0xff7a00,len:4.4,wid:1.85,bh:.45,cabH:.42,cabL:1.7,cabZ:.2,sp:1,vOff:6,vmax:386,t100:3.2,grip:1,fast:1}
 ];
 {const mn=Math.min(...SPECS.map(x=>x.vmax)),mx=Math.max(...SPECS.map(x=>x.vmax));
   for(const x of SPECS){x.vm=x.vmax/3.6;x.A=x.vm*Math.atanh(27.78/x.vm)/x.t100;x.grip=1.3-(x.vmax-mn)/(mx-mn)*0.45;}}
+const TCARS=[{model:'t_corolla',len:4.65,wid:1.85,bh:.6,cabH:.46,cabL:2,cabZ:0,w:3},{model:'t_jetta',len:4.69,wid:1.85,bh:.6,cabH:.46,cabL:2,cabZ:0,w:3},{model:'t_mazda2',len:3.9,wid:1.7,bh:.6,cabH:.5,cabL:1.8,cabZ:0,w:3},{model:'t_bus',len:10.25,wid:2.6,bh:1.2,cabH:1.2,cabL:6,cabZ:0,w:.7}];
 const CIVIL=SPECS.filter(x=>/civic|gto|mustang|camaro|lancer|impreza|skyline|rx7|bmw|aston|lotus/.test(x.model));
 const TS={
  sedan:{len:4.5,wid:1.8,bh:.55,cabH:.5,cabL:2.1,cabZ:.25,sp:0},
@@ -4847,7 +4853,7 @@ function recolorTex(map,color){
 function modelMat(M,name,o,color,real){
   if(real&&(M.recolor||name===M.body)){const k=M.id+'|real|'+name;if(modelMats[k])return modelMats[k];
     const m=new THREE.MeshPhongMaterial({color:o.map?0xffffff:o.color.clone(),map:o.map||null,shininess:120,specular:0x777777,envMap:ENV,combine:THREE.MixOperation,reflectivity:.22,side:THREE.DoubleSide});return modelMats[k]=m;}
-  if(M.recolor){const k=M.id+'|'+color;if(modelMats[k])return modelMats[k];
+  if(M.recolor&&o.map){const k=M.id+'|'+color;if(modelMats[k])return modelMats[k];
     return modelMats[k]=new THREE.MeshPhongMaterial({map:recolorTex(o.map,color),shininess:90,specular:0x666666,side:THREE.DoubleSide});}
   if(name===M.body)return new THREE.MeshPhongMaterial({color,shininess:140,specular:0xcccccc,envMap:ENV,combine:THREE.MixOperation,reflectivity:.3});
   const key=M.id+'|'+name;if(modelMats[key])return modelMats[key];
@@ -4956,8 +4962,8 @@ const R={time:0,pos:1},D={score:0,chain:0,mult:1,t:0,gap:0,left:90},C={left:75,b
 function newCar(kind,color,glow,sp){const mesh=makeCar(kind,color,glow,sp);scene.add(mesh);return {mesh,s:0,lat:0,v:0,yaw:0,kind,lane:0,fin:false,ft:0,name:'',len:sp.len};}
 function newTraffic(){const tt=CITY.traffic,r=Math.random();let sp;
   if(r<tt.suv)sp=TS.suv;else if(r<tt.suv+tt.pick)sp=TS.pickup;else sp=Math.random()<0.5?TS.sedan:TS.hatch;
-  const civ=CIVIL.filter(x=>MODELS[x.model]);
-  if(civ.length&&Math.random()<.9){const b=civ[(Math.random()*civ.length)|0];sp=Object.assign({},sp,{model:b.model,len:b.len,wid:b.wid,bh:b.bh,cabH:b.cabH,cabL:b.cabL,cabZ:b.cabZ});}
+  const civ=TCARS.filter(x=>MODELS[x.model]);
+  if(civ.length&&Math.random()<.95){let tw=0;civ.forEach(x=>tw+=x.w);let rr=Math.random()*tw,b=civ[0];for(const x of civ){rr-=x.w;if(rr<=0){b=x;break;}}sp=Object.assign({},sp,{model:b.model,len:b.len,wid:b.wid,bh:b.bh,cabH:b.cabH,cabL:b.cabL,cabZ:b.cabZ});}
   return newCar('traffic',tt.pal[(Math.random()*tt.pal.length)|0],0,sp);}
 function clearCars(){for(const e of traffic.concat(rivals,police))scene.remove(e.mesh);traffic=[];rivals=[];police=[];ALLC=[];}
 function placeTraffic(t,a,b){
@@ -5022,21 +5028,26 @@ const ENG={
   bugatti:{c:8,r:6400,i:750,w:'w16',tb:1.3,lp:.75,sub:.5,det:.003,gr:.2},
   aston:{c:8,r:7000,i:750,w:'v8',tb:.7,lp:.85,sub:.75,det:.004,gr:.25},
   lotus:{c:6,r:7000,i:850,w:'v6',tb:0,lp:1.1,sub:.2,det:.002,gr:.15,sc:1},
-  bmw:{c:8,r:8300,i:900,w:'v8',tb:0,lp:1.2,sub:.6,det:.002,gr:.15}
+  bmw:{c:8,r:8300,i:900,w:'v8',tb:0,lp:1.2,sub:.6,det:.002,gr:.15},
+  ager:{c:8,r:7800,i:850,w:'v8',tb:1,lp:1.2,sub:.5,det:.002,gr:.15},
+  huayra:{c:12,r:7500,i:850,w:'v10',tb:1,lp:1.3,sub:.3,det:.002,gr:.15},
+  apollo:{c:12,r:9000,i:900,w:'v10',tb:0,lp:1.8,sub:.2,det:.002,gr:.15},
+  hoonicorn:{c:8,r:8000,i:800,w:'v8',tb:1.2,lp:.9,sub:.8,det:.006,gr:.3},
+  f1:{c:12,r:8500,i:850,w:'v10',tb:0,lp:1.6,sub:.25,det:.002,gr:.15}
 };
 const FR=[.17,.31,.46,.62,.8,1];
 function mkWave(h){const re=new Float32Array(h.length+1),im=new Float32Array(h.length+1);for(let i=0;i<h.length;i++)im[i+1]=h[i];return AC.createPeriodicWave(re,im);}
 function noiseSrc(){const n=AC.createBufferSource();n.buffer=noiseBuf;n.loop=true;n.start(0,Math.random()*1.5);return n;}
 const ENGSMP='sounds/motor4.mp3';
-const S4=['civic','lancer','impreza'],S8=['camaro','mustang','aston','bmw'];
+const S4=['civic','lancer','impreza'],S8=['camaro','mustang','aston','bmw','hoonicorn'];
 const SUPREV='sounds/super_rev.mp3',SUPIDLE='sounds/super_ralenti.mp3';
 const VETL='sounds/v8clasico.mp3';
 const ROTREV='sounds/rotativo_rev.mp3';
 const ROTIDLE='sounds/rotativo_ralenti.mp3';
 const NITRO='sounds/nitro.mp3';
 const DRIFTS='sounds/derrape.mp3';let DRF=null;
-const SSUP={huracan:1,lotus:1,bugatti:.8,rx7:1,gto:1};let SP2=null,NITB=null;
-const SETM={huracan:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},lotus:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},bugatti:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},
+const SSUP={ager:1,huayra:1,apollo:1,f1:1,huracan:1,lotus:1,bugatti:.8,rx7:1,gto:1};let SP2=null,NITB=null;
+const SETM={ager:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},huayra:{rev:SUPREV,idle:SUPIDLE,a:.45,b:.8},apollo:{rev:SUPREV,idle:SUPIDLE,a:.55,b:.8},f1:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},huracan:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},lotus:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},bugatti:{rev:SUPREV,idle:SUPIDLE,a:.5,b:.8},
   rx7:{rev:ROTREV,idle:ROTIDLE,a:.7,b:.8},gto:{rev:VETL,idle:VETL,a:.7,b:.75,ia:.62}};
 const SPB={};
 function loadSup(){if(!AC)return;
@@ -5659,13 +5670,15 @@ loadModel('civic','glb_civic','Paintid9490011Mtl',M=>{M.flip=true;},/Rimid|Calip
 loadModel('lancer','glb_lancer','',M=>{M.flip=true;},/wheel/i);
 loadModel('impreza','glb_impreza','Sub_2M_CarPaint_Max1',M=>{M.flip=true;},/Wheel1A|Tire_Disk/i);
 loadModel('camaro','glb_camaro','camaro_ssphong1SG5',M=>{M.flip=true;});
-loadModel('mustang','glb_mustang','Ford_MustangCobraJet_2019PaintA_Material',M=>{M.flip=true;},/3DWheel1A_Material$/);
+loadModel('mustang','glb_mustang','',M=>{M.flip=true;M.recolor=true;});
 loadModel('porsche','glb_porsche','carpaint',M=>{M.flip=true;},/tyre/i);
 loadModel('huracan','glb_huracan','Lamborghini_HuracanGT3EVORacecar_2019Paint_Material',M=>{M.flip=true;},/Wheel1A_Material$/);
 loadModel('gto','glb_gto','CarPaint',M=>{M.flip=true;},/tire/i);
 loadModel('bugatti','glb_bugatti','body',M=>{M.flip=true;},/tire|tyre|rim/i);
 loadModel('aston','glb_aston','GTEAstonMartin_VantageGTE_2020PaintA_Material1',M=>{M.flip=true;},/Wheel1A/);
 loadModel('lotus','glb_lotus','paint_shader_opaque',M=>{M.flip=true;},/wheel_tire/);
+loadModel('t_corolla','x','',M=>{M.flip=true;});loadModel('t_jetta','x','',M=>{M.flip=true;});loadModel('t_mazda2','x','',M=>{M.flip=true;});loadModel('t_bus','x','',M=>{M.flip=true;});
+loadModel('ager','x','',M=>{M.flip=true;M.recolor=true;});loadModel('huayra','x','body1',M=>{M.flip=true;});loadModel('apollo','x','Apollo_IntensaEmozione_2019Base_Material',M=>{M.flip=true;});loadModel('hoonicorn','x','Body_Paint',M=>{M.flip=true;});loadModel('f1','x','McLaren_F1_1993_By_Alex_Ka',M=>{M.flip=true;});
 loadModel('bmw','glb_bmw','body',M=>{M.flip=true;},/tire/i);
 initViaduct();
 if(location.hash==='#debug')window.__ns={crash,get EV(){return EV},get AC(){return AC},P,sel,LMS:()=>LMS,startMode,resetWorld,CITIES,SPECS,setNow:(s)=>{P.s=s;},get state(){return state;},keys};
@@ -5691,7 +5704,7 @@ async function loadModel(id,elId,body,after,gnd){
       if(size.x>size.z){holder.rotation.y=Math.PI/2;tpl=new THREE.Group();tpl.add(holder);}
       const M={id,tpl,len,body,flip:false,orig:origs};
       if(after)after(M);
-      MODELS[id]=M;carCache.clear();LOADED++;{const l=document.getElementById('ld');if(l)l.textContent=LOADED<15?'Cargando carros '+LOADED+'/15…':'';}
+      MODELS[id]=M;carCache.clear();LOADED++;{const l=document.getElementById('ld');if(l)l.textContent=LOADED<24?'Cargando carros '+LOADED+'/24…':'';}
       if(PM){scene.remove(PM);PM=null;}
       if(state==='menu')resetWorld('race',true);
       if(window.__ns)window.__ns.MODELS=MODELS;
