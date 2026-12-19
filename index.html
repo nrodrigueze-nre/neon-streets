@@ -5036,8 +5036,18 @@ function loadSup(){if(!AC)return;
 }
 const SFX={};let sfxReq=false;
 function loadSfx(){if(sfxReq||!AC)return;sfxReq=true;for(const n of ['choque','choque_leve','claxon','chirrido'])fetch('sounds/'+n+'.mp3').then(r=>r.arrayBuffer()).then(ab=>AC.decodeAudioData(ab,b=>{SFX[n]=b;},()=>{})).catch(()=>{});}
-function sfx(n,vol,rate,pan){if(!AC||muted||!SFX[n])return false;try{const src=AC.createBufferSource();src.buffer=SFX[n];src.playbackRate.value=rate||1;const g=AC.createGain();g.gain.value=vol;
+function sfx(n,vol,rate,pan){if(!AC||muted||!SFX[n])return false;try{const src=AC.createBufferSource();src.buffer=SFX[n];src.playbackRate.value=rate||1;const g=AC.createGain();g.gain.value=vol*.7;
   if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;src.connect(g);g.connect(p);p.connect(AC.destination);}else{src.connect(g);g.connect(AC.destination);}src.start();return true;}catch(e){return false;}}
+/* música por ciudad: sounds/music/<id_ciudad>.mp3 (si no existe, no suena nada) */
+const MUS={id:null,el:null,g:null};
+function musicFor(id){
+  if(!AC||MUS.id===id)return;MUS.id=id;
+  if(MUS.el){try{MUS.el.pause();}catch(e){}}
+  if(MUS.g){try{MUS.g.disconnect();}catch(e){}}
+  try{const a=new Audio('sounds/music/'+id+'.mp3');a.loop=true;a.preload='auto';a.crossOrigin='anonymous';
+    const src=AC.createMediaElementSource(a),g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(AC.destination);
+    MUS.el=a;MUS.g=g;a.addEventListener('error',()=>{MUS.el=null;});a.play().catch(()=>{});}catch(e){}
+}
 let ES=null,PSB=null;const PASSD='sounds/pasada.mp3';
 function loadPass(){if(PSB||!AC)return;PSB='x';try{fetch(PASSD).then(r=>r.arrayBuffer()).then(ab=>AC.decodeAudioData(ab,b=>{PSB=b;},()=>{})).catch(()=>{});}catch(e){}}
 /* pasada de un auto: el pico del sample (1.8 s) coincide con el momento en que se cruzan */
@@ -5087,7 +5097,9 @@ function audioStart(){try{
   $('mbtn').style.display='block';}catch(e){}}
 function setEng(){const e=ENG[SPEC.model]||ENG.skyline;engFor=SPEC.model;const w=mkWave(WAVES[e.w]);EV.o1.setPeriodicWave(w);EV.o2.setPeriodicWave(w);EV.o3.type='sine';EV.e=e;}
 function blow(k){if(!AC||muted||!EV)return;try{const t=AC.currentTime,n=noiseSrc(),f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=2200;const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12*k,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.45);n.connect(f);f.connect(g);g.connect(AC.destination);setTimeout(()=>{try{n.stop();}catch(e){}},600);}catch(e){}}
-function audioUpdate(){if(!EV)return;try{passCheck();
+function audioUpdate(){if(!EV)return;try{
+  {const mk=state==='menu'?'menu':CITY&&CITY.id;if(mk&&mk!==MUS.id)musicFor(mk);}
+  if(MUS.g){const mv=muted?0:(state==='pause'?.12:(state==='play'||state==='count')?.22:.55);MUS.g.gain.setTargetAtTime(mv,AC.currentTime,.3);if(MUS.el&&MUS.el.paused&&!muted&&AC.state==='running')MUS.el.play().catch(()=>{});}passCheck();
   const t=AC.currentTime,live=state==='play'||state==='count'||state==='end'||state==='menu'||garageOn,on=!muted&&live;
   if(engFor!==SPEC.model)setEng();
   const e=EV.e,vm=SPEC.vm*1.06;let g=0;while(g<5&&P.v>vm*FR[g]*0.94)g++;
@@ -5118,7 +5130,7 @@ function audioUpdate(){if(!EV)return;try{passCheck();
      q.rev.src.playbackRate.setTargetAtTime((S.a+rr*S.b)*kk,t,.04);q.idle.src.playbackRate.setTargetAtTime(((S.ia||1)+rr*.9)*kk,t,.04);
      const ri=clamp(1-rr/.32,0,1),rv=clamp(rr/.18,0,1);
      const lv=on?vol*(.55+.45*EV.thr)*(P.nosOn?1.12:1):0;
-     q.rev.g.gain.setTargetAtTime(lv*rv*1.5,t,.06);q.idle.g.gain.setTargetAtTime(lv*ri*1.5,t,.06);
+     q.rev.g.gain.setTargetAtTime(lv*rv*3.4,t,.06);q.idle.g.gain.setTargetAtTime(lv*ri*3.4,t,.06);
      q.rev.lp.frequency.setTargetAtTime(SPEC.model==='bugatti'?2500+rr*3500:8000,t,.05);
    }
    if(k)EV.m.gain.setTargetAtTime(on?vol*.12:0,t,.08);
@@ -5142,7 +5154,7 @@ function audioUpdate(){if(!EV)return;try{passCheck();
     const use=is4||is8,rt=(0.42+rr*1.0)*(is8?.5:1);
     ES.src.playbackRate.setTargetAtTime(rt,t,.04);
     ES.lp.frequency.setTargetAtTime(is8?1500+rr*2500:3500+rr*5000,t,.05);
-    ES.g.gain.setTargetAtTime(on&&use?vol*(is8?2.4:1.9)*(.55+.45*EV.thr)*(P.nosOn?1.12:1):0,t,.08);
+    ES.g.gain.setTargetAtTime(on&&use?vol*(is8?5.2:4.2)*(.55+.45*EV.thr)*(P.nosOn?1.12:1):0,t,.08);
   }
   const bo=(e.tb||0)*Math.max(0,rr-.25)*EV.thr;
   EV.ot.frequency.setTargetAtTime(1500+EV.rpm*(e.sc?.45:.7),t,.05);EV.tg.gain.setTargetAtTime(on&&state==='play'?bo*(e.sc?.012:.018)*(P.nosOn?1.6:1):0,t,.08);
