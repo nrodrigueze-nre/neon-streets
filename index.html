@@ -5015,7 +5015,7 @@ function resetWorld(m,isDemo){
   gate.g.visible=false;
   mode=m;demo=!!isDemo;const M=MODES[m];CITY=CITIES[sel.city];SPEC=SPECS[sel.car];
   if(appliedCity!==CITY){applyCity(CITY);appliedCity=CITY;}
-  dentReset();P.dmg=0;HUMO.l.fill(0);setPlayerCar();CURVE=M.curve*(CITY.curve||1)*1.55;clearCars();
+  dentReset();P.dmg=0;P.wreck=false;HUMO.l.fill(0);setPlayerCar();CURVE=M.curve*(CITY.curve||1)*1.55;clearCars();
   Object.assign(P,{s:0,lat:1.8,v:0,th:0,slip:0,steer:0,nos:1,nosOn:false,crashCD:0,ramCD:0,drifting:false,scrape:false});
   Object.assign(R,{time:0,pos:1});Object.assign(D,{score:0,chain:0,mult:1,t:0,gap:0,left:M.time||90});Object.assign(C,{left:M.time||75,bust:0,spawnT:0,cops:0});
   for(const b of blds)b.s=-40+b.i*BSP+(b.side>0?BSP/2:0);
@@ -5163,7 +5163,7 @@ function blow(k){if(!AC||muted||!EV)return;try{const t=AC.currentTime,n=noiseSrc
 function audioUpdate(){if(!EV)return;try{
   {const mk=state==='menu'?'menu':CITY&&CITY.id;if(mk&&mk!==MUS.id)musicFor(mk);}
   if(MUS.g){const mv=muted?0:(state==='pause'?.12:(state==='play'||state==='count')?.22:.55);MUS.g.gain.setTargetAtTime(mv,AC.currentTime,.3);if(MUS.el&&MUS.el.paused&&!muted&&AC.state==='running')MUS.el.play().catch(()=>{});}passCheck();
-  const t=AC.currentTime,live=state==='play'||state==='count'||state==='end'||state==='menu'||garageOn,on=!muted&&live;
+  const t=AC.currentTime,live=state==='play'||state==='count'||state==='end'||state==='menu'||garageOn,on=!muted&&live&&!P.wreck;
   if(engFor!==SPEC.model)setEng();
   const e=EV.e,vm=SPEC.vm*1.06;let g=0;while(g<5&&P.v>vm*FR[g]*0.94)g++;
   let rpm,thr;
@@ -5283,7 +5283,7 @@ function damage(k,where,sg){
   const L=SPEC.len/2,W_=SPEC.wid/2,dp=clamp(.05+k*.9,.06,.2),off=(sg||0)*W_*.5;
   if(where==='front')dent(off+rnd(-.2,.2),.55,-L,0,1,dp,.95);else if(where==='rear')dent(off+rnd(-.2,.2),.65,L,0,-1,dp,.95);
   else dent(sg*W_,.6,rnd(-.6,.5)*L,-sg,0,dp*.75,.8);
-  if(o<.5&&P.dmg>=.5)toast('Motor dañado: pierdes potencia');else if(o<1&&P.dmg>=1)toast('¡Motor destrozado!');
+  if(P.dmg>=.999){P.dmg=1;P.wreck=true;}else if(o<.5&&P.dmg>=.5)toast('Motor dañado: pierdes potencia');else if(o<.8&&P.dmg>=.8)toast('¡Cuidado! Un golpe más y pierdes');
 }
 function repair(f){const o=P.dmg||0;if(o<.01)return;P.dmg=f>=1?0:o*(1-f);if(f>=1)dentReset();}
 
@@ -5328,6 +5328,7 @@ function updatePlayer(dt){
     else P.v=Math.max(0,P.v-(P.v>0?1.5+P.v*0.05:0)*dt);
     P.s+=P.v*dt;runTop=Math.max(runTop,P.v*3.6);return;
   }
+  if(P.wreck){P.steer*=1-Math.min(1,dt*4);P.th*=1-Math.min(1,dt*3);P.slip*=1-Math.min(1,dt*3);P.nosOn=P.drifting=false;P.crashCD=1;P.v=Math.max(0,P.v-(9+P.v*.3)*dt);P.s+=P.v*dt;return;}
   const play=state==='play';
   const kL=play&&keys.L,kR=play&&keys.R,kN=play&&keys.N,kB=play&&keys.B;
   const tgt=(kR?1:0)-(kL?1:0);
@@ -5478,6 +5479,10 @@ const Board={url:'',key:'',submit(cat,rec){try{const k='lb_'+cat;let a=JSON.pars
 function modeLogic(dt){
   if(state!=='play')return;
   const M=MODES[mode];
+  if(P.wreck){msg('¡MOTOR DESTROZADO!');
+    const km=(P.s/1000).toFixed(1)+' km';
+    finish('AUTO DESTROZADO','<div class="stat me">Perdiste: tu auto no da más</div><div class="stat">'+(mode==='race'?CITY.name+' · abandonaste a los '+km+' de 8':mode==='outrun'?'Etapa '+(O.stage+1)+' de '+O.n+' · '+km:mode==='drift'?'Puntos: '+D.score.toLocaleString('es')+' (no cuentan)':CITY.name+' · '+km)+'</div>');
+    endT=3.4;return;}
   if(mode==='race'){
     R.time+=dt;R.pos=1+rivals.filter(r=>r.s>P.s).length;
     if(P.s>=M.len){
@@ -5650,25 +5655,23 @@ function updateWorld(dt){
   GS.g.setDrawRange(0,GS.n);GS.g.attributes.position.needsUpdate=true;GS.g.attributes.color.needsUpdate=true;
   updRain(dt);
 }
-let menuCam=false;
+let menuCam=false,camK=0;
 function updateCamera(dt){
   if(state==='menu'){menuCam=true;const w=window.innerWidth,h=window.innerHeight,land=w>h;
     const px=cx(P.s)+P.lat,bx=cx(P.s-7.6)+P.lat;
     camera.position.set(bx-3.1,1.75,-(P.s-7.6));camera.lookAt(px,.95,-(P.s+.6));
     camera.fov=land?40:58;camera.setViewOffset(w,h,land?-w*(h<620?.29:.21):0,land?-h*(h<620?.04:.10):-h*.17,w,h);
     ridgeG.position.set(camera.position.x,0,camera.position.z);return;}
-  if(menuCam){menuCam=false;camera.clearViewOffset();camera.position.x=cx(P.s-11)+P.lat*.7;camera.fov=66;camera.updateProjectionMatrix();}
-  const tx=cx(P.s-11)+P.lat*0.7;
-  camera.position.x+=(tx-camera.position.x)*Math.min(1,dt*8);
+  if(menuCam){menuCam=false;camera.clearViewOffset();camK=(cx(P.s+24)-cx(P.s))/24;camera.fov=66;camera.updateProjectionMatrix();}
+  /* el auto va siempre al centro: la cámara se ubica detrás de él y mira a través de él; solo se suaviza el ángulo hacia la curva */
+  const carX=cx(P.s)+P.lat;camK+=((cx(P.s+24)-cx(P.s))/24-camK)*Math.min(1,dt*6);
   nosK+=((P.nosOn?1:0)-nosK)*Math.min(1,dt*3.5);
   camera.position.z=-(P.s-11-2*nosK);
-  camera.position.y=4.2-0.4*nosK;
+  camera.position.y=4.2-0.4*nosK;camera.position.x=carX-camK*(11+2*nosK);
   shake=Math.max(0,shake-dt*1.6);
-  if(shake>0){camera.position.x+=rnd(-1,1)*shake*0.35;camera.position.y+=rnd(-1,1)*shake*0.25;}
+  if(shake>0){camera.position.y+=rnd(-1,1)*shake*0.25;}
   ridgeG.position.set(camera.position.x,0,camera.position.z);
-  const ls=P.s+24;
-  camera.lookAt(cx(ls)+P.lat*0.5,1.2,-ls);
-  camera.rotateZ(-P.steer*0.035);
+  camera.lookAt(carX+camK*24,1.2,-(P.s+24));
   const fov=66+Math.min(P.v,80)*0.22+6*nosK;
   if(Math.abs(camera.fov-fov)>0.05){camera.fov+=(fov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
 }
