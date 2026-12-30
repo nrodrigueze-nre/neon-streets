@@ -2,8 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="ns-version" content="41">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Streets</title>
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
 <script>
 /* pide el auto elegido antes que cualquier otra cosa; los modelos quedan guardados para la próxima vez */
 window.nsRev=[];
@@ -62,6 +64,7 @@ h2{margin:0;font:italic 900 clamp(34px,min(9vh,7vw),76px)/.88 var(--disp);text-t
 @media (hover:hover) and (pointer:fine) and (min-height:620px){.keys{display:flex;flex-wrap:wrap}}
 h1+.panel,h2+.panel{margin-top:clamp(3px,1vh,10px)}
 .go.back::after{display:none}.go.back{min-width:0;padding:0 34px}
+#ver{margin:0;font-size:13px;letter-spacing:.03em}#ver b{font-weight:800}#verS{opacity:.85}#verB{margin-left:10px;min-height:44px;padding:0 14px;border:1px solid var(--or);border-radius:4px;background:rgba(150,52,20,.82);font-weight:800;font-size:13px}
 #ld{display:flex;align-items:center;gap:14px;font-weight:800;font-size:12px}
 #ld u{flex:1;height:6px;border-radius:3px;background:rgba(255,248,236,.32);overflow:hidden}#ld u i{display:block;height:100%;width:0;background:var(--or)}
 /* celular acostado: dos columnas para que todo quepa */
@@ -120,6 +123,7 @@ h1+.panel,h2+.panel{margin-top:clamp(3px,1vh,10px)}
     <div id="ld"><u><i id="ldb"></i></u><span id="ldp">0%</span><span id="ldt">Cargando tu auto</span></div>
   </div>
   <div class="acts"><button class="go" id="bStart">Empezar</button><button class="lnk" id="bRec">Récords</button><button class="lnk" id="bCred">Créditos</button></div>
+  <p id="ver"><b id="verN"></b> <span id="verS"></span><button id="verB" class="hide">Actualizar</button></p>
   <p class="keys"><span><kbd>←</kbd><kbd>→</kbd>Girar</span><span><kbd>Espacio</kbd>NOS</span><span><kbd>Shift</kbd>Freno / drift</span></p>
 </div>
 
@@ -3864,6 +3868,129 @@ body:has(#end:not(.hide)) #hud,body:has(#pause:not(.hide)) #hud{visibility:hidde
 
 } )();
 </script>
+<script>// This file is part of meshoptimizer library and is distributed under the terms of MIT License.
+// Copyright (C) 2016-2020, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
+var MeshoptDecoder = (function() {
+	"use strict";
+
+	// Built with clang version 11.0.0 (https://github.com/llvm/llvm-project.git 0160ad802e899c2922bc9b29564080c22eb0908c)
+	// Built from meshoptimizer 0.14
+	var wasm_base = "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";
+	var wasm_simd = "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";
+
+	// Uses bulk-memory and simd extensions
+	var detector = new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,3,2,0,0,5,3,1,0,1,12,1,0,10,22,2,12,0,65,0,65,0,65,0,252,10,0,0,11,7,0,65,0,253,15,26,11]);
+
+	// Used to unpack wasm
+	var wasmpack = new Uint8Array([32,0,65,253,3,1,2,34,4,106,6,5,11,8,7,20,13,33,12,16,128,9,116,64,19,113,127,15,10,21,22,14,255,66,24,54,136,107,18,23,192,26,114,118,132,17,77,101,130,144,27,87,131,44,45,74,156,154,70,167]);
+
+	if (typeof WebAssembly !== 'object') {
+		// This module requires WebAssembly to function
+		return {
+			supported: false,
+		};
+	}
+
+	var wasm = wasm_base;
+
+	if (WebAssembly.validate(detector)) {
+		wasm = wasm_simd;
+		console.log("Warning: meshopt_decoder is using experimental SIMD support");
+	}
+
+	var instance;
+
+	var promise =
+		WebAssembly.instantiate(unpack(wasm), {})
+		.then(function(result) {
+			instance = result.instance;
+			instance.exports.__wasm_call_ctors();
+		});
+
+	function unpack(data) {
+		var result = new Uint8Array(data.length);
+		for (var i = 0; i < data.length; ++i) {
+			var ch = data.charCodeAt(i);
+			result[i] = ch > 96 ? ch - 71 : ch > 64 ? ch - 65 : ch > 47 ? ch + 4 : ch > 46 ? 63 : 62;
+		}
+		var write = 0;
+		for (var i = 0; i < data.length; ++i) {
+			result[write++] = (result[i] < 60) ? wasmpack[result[i]] : (result[i] - 60) * 64 + result[++i];
+		}
+		return result.buffer.slice(0, write);
+	}
+
+	function decode(fun, target, count, size, source, filter) {
+		var sbrk = instance.exports.sbrk;
+		var count4 = (count + 3) & ~3; // pad for SIMD filter
+		var tp = sbrk(count4 * size);
+		var sp = sbrk(source.length);
+		var heap = new Uint8Array(instance.exports.memory.buffer);
+		heap.set(source, sp);
+		var res = fun(tp, count, size, sp, source.length);
+		if (res == 0 && filter) {
+			filter(tp, count4, size);
+		}
+		target.set(heap.subarray(tp, tp + count * size));
+		sbrk(tp - sbrk(0));
+		if (res != 0) {
+			throw new Error("Malformed buffer data: " + res);
+		}
+	};
+
+	var filters = {
+		// legacy index-based enums for glTF
+		0: "",
+		1: "meshopt_decodeFilterOct",
+		2: "meshopt_decodeFilterQuat",
+		3: "meshopt_decodeFilterExp",
+		// string-based enums for glTF
+		NONE: "",
+		OCTAHEDRAL: "meshopt_decodeFilterOct",
+		QUATERNION: "meshopt_decodeFilterQuat",
+		EXPONENTIAL: "meshopt_decodeFilterExp",
+	};
+
+	var decoders = {
+		// legacy index-based enums for glTF
+		0: "meshopt_decodeVertexBuffer",
+		1: "meshopt_decodeIndexBuffer",
+		2: "meshopt_decodeIndexSequence",
+		// string-based enums for glTF
+		ATTRIBUTES: "meshopt_decodeVertexBuffer",
+		TRIANGLES: "meshopt_decodeIndexBuffer",
+		INDICES: "meshopt_decodeIndexSequence",
+	};
+
+	return {
+		ready: promise,
+		supported: true,
+		decodeVertexBuffer: function(target, count, size, source, filter) {
+			decode(instance.exports.meshopt_decodeVertexBuffer, target, count, size, source, instance.exports[filters[filter]]);
+		},
+		decodeIndexBuffer: function(target, count, size, source) {
+			decode(instance.exports.meshopt_decodeIndexBuffer, target, count, size, source);
+		},
+		decodeIndexSequence: function(target, count, size, source) {
+			decode(instance.exports.meshopt_decodeIndexSequence, target, count, size, source);
+		},
+		decodeGltfBuffer: function(target, count, size, source, mode, filter) {
+			decode(instance.exports[decoders[mode]], target, count, size, source, instance.exports[filters[filter]]);
+		}
+	};
+})();
+
+if (typeof exports === 'object' && typeof module === 'object')
+	module.exports = MeshoptDecoder;
+else if (typeof define === 'function' && define['amd'])
+	define([], function() {
+		return MeshoptDecoder;
+	});
+else if (typeof exports === 'object')
+	exports["MeshoptDecoder"] = MeshoptDecoder;
+else
+	(typeof self !== 'undefined' ? self : this).MeshoptDecoder = MeshoptDecoder;
+</script>
 <script id="glb_gto" type="text/plain"></script>
 <script id="glb_bugatti" type="text/plain"></script>
 <script id="glb_aston" type="text/plain"></script>
@@ -4186,7 +4313,7 @@ function bApplyAll(){if(CITYCFG)for(const b of blds)bAssign(b,CITYCFG);}
 async function loadBldGlb(id){
   try{const r=await nsGet('models/bld_'+id+'.glb.gz');if(!r.ok)return;const u=new Uint8Array(await r.arrayBuffer());
     const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    new THREE.GLTFLoader().parse(buf,'',gltf=>{
+    newGL().parse(buf,'',gltf=>{
       const sc=gltf.scene;sc.updateMatrixWorld(true);
       sc.traverse(o=>{if(o.isMesh){const cv=m=>{const n=new THREE.MeshLambertMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide});if(m.map){n.alphaTest=m.alphaTest||0;}if(id==='city')n.emissive.setHex(0x3a4656);return n;};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material);}});
       const box=new THREE.Box3().setFromObject(sc),size=new THREE.Vector3(),ctr=new THREE.Vector3();box.getSize(size);box.getCenter(ctr);
@@ -4249,7 +4376,7 @@ function applyTreeGlb(){
 async function loadTreeGlb(id){
   try{const r=await nsGet('models/tree_'+id+'.glb.gz');if(!r.ok)return;const u=new Uint8Array(await r.arrayBuffer());
     const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    new THREE.GLTFLoader().parse(buf,'',gltf=>{
+    newGL().parse(buf,'',gltf=>{
       const sc=gltf.scene;sc.updateMatrixWorld(true);
       sc.traverse(o=>{if(o.isMesh){const cv=m=>{const n=new THREE.MeshLambertMaterial({map:m.map||null,color:m.map?0xb4bca6:m.color,side:THREE.DoubleSide});if(m.map){n.alphaTest=.3;if(m.map.encoding!==undefined)n.map.encoding=m.map.encoding;}return n;};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material);}});
       const box=new THREE.Box3().setFromObject(sc),size=new THREE.Vector3(),ctr=new THREE.Vector3();box.getSize(size);box.getCenter(ctr);
@@ -4547,10 +4674,11 @@ function mount(col,r,h,snow){
   return g;
 }
 const LMX={};
+const newGL=()=>new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 async function loadLmGlb(key,file){
   try{if(!THREE.GLTFLoader)return;const r=await nsGet('models/lm/'+file+'.glb.gz');if(!r.ok)return;
     const buf=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    new THREE.GLTFLoader().parse(buf,'',gltf=>{
+    newGL().parse(buf,'',gltf=>{
       const sc=gltf.scene;sc.updateMatrixWorld(true);
       sc.traverse(o=>{if(o.isMesh){const m=new THREE.MeshLambertMaterial({map:o.material.map||null,color:o.material.map?0xffffff:o.material.color});if(m.map){m.map.anisotropy=8;}o.material=m;o.castShadow=false;}});
       const box=new THREE.Box3().setFromObject(sc),c=new THREE.Vector3();box.getCenter(c);
@@ -4693,6 +4821,7 @@ function buildRidge(c){
 }
 const cityMats={};let CITYCFG=null,waterMat=null;
 function applyCity(c){
+  needEnv(c);
   scene.fog.near=120;scene.fog.far=c.fogFar+200;paintSky(c);
   moon.material.color.setHex(c.moon);halo.material.color.setHex(c.moon);
   RB.nL[0].material.color.setHex(0xd8d4ca);RB.nR[0].material.color.setHex(0xd8d4ca);
@@ -5007,9 +5136,9 @@ function placeTraffic(t,a,b){
   for(let k=0;k<12;k++){
     const lane=LANES[(Math.random()*4)|0],s=P.s+rnd(a,b);let ok=true;
     for(const o of traffic.concat(rivals))if(o!==t&&Math.abs(o.s-s)<28&&Math.abs(o.lat-lane)<2.5){ok=false;break;}
-    if(ok){t.s=s;t.lat=lane;t.v=rnd(M.tv[0],M.tv[1]);return;}
+    if(ok){t.s=s;t.lat=lane;t.v=t.v0=rnd(M.tv[0],M.tv[1]);return;}
   }
-  t.s=P.s+b+rnd(0,100);t.lat=LANES[(Math.random()*4)|0];t.v=rnd(M.tv[0],M.tv[1]);
+  t.s=P.s+b+rnd(0,100);t.lat=LANES[(Math.random()*4)|0];t.v=t.v0=rnd(M.tv[0],M.tv[1]);
 }
 function resetWorld(m,isDemo){
   gate.g.visible=false;
@@ -5309,27 +5438,57 @@ function onCrash(){
   for(let i=0;i<14;i++)emit(SPARK,cx(P.s)+P.lat,0.6,-P.s,rnd(-6,6),rnd(1,6),rnd(-6,6),rnd(.3,.7),1,.6,.2);
   if(mode==='drift'){D.chain=0;D.mult=1;D.t=0;}
 }
-function hit(o){
-  if(P.crashCD>0)return;
-  const dlat=P.lat-o.lat,dsg=o.s-P.s;
-  if(Math.abs(dsg)<4.3&&Math.abs(dlat)<2.0){
-    P.crashCD=0.6;
-    if(Math.abs(dlat)<1.7){
-      damage(.05+Math.min(.22,Math.abs(P.v-o.v)*.0055),dsg>0?'front':'rear',-Math.sign(dlat)*Math.min(1,Math.abs(dlat)));
-      if(dsg>0){P.s=o.s-4.35;P.v=Math.min(P.v,o.v*0.8);o.v+=4;}else{P.s=o.s+4.35;P.v+=3;}
-    }else{damage(.05,'side',dlat>=0?-1:1);P.lat=o.lat+(dlat>=0?1:-1)*2.05;P.v*=0.88;P.th=0;}
-    onCrash();
+/* el jugador visto como un auto más, para que los demás lo esquiven y choquen con él */
+const PE={kind:'player',yaw:0,get s(){return P.s;},set s(v){P.s=v;},get lat(){return P.lat;},set lat(v){P.lat=v;},get v(){return P.v;},set v(v){P.v=Math.max(0,v);},get len(){return SPEC.len;},get sp(){return SPEC;}};
+const widOf=e=>(e.sp&&e.sp.wid)||1.85,massOf=e=>e.len>8?4:1;
+/* separa dos autos que se tocan, con su tamaño real. De frente: el de atrás queda detrás. De lado: cada uno cede según su peso */
+function contact(a,b,dt){
+  if((a===PE&&b.kind==='police')||(b===PE&&a.kind==='police'))return;   /* la policía embiste con su propia regla */
+  if(a.s>b.s){const t=a;a=b;b=t;}                       /* a va atrás */
+  const L=(a.len+b.len)/2,ds=b.s-a.s;if(ds>=L)return;
+  const W=(widOf(a)+widOf(b))/2,dl=a.lat-b.lat,px=W-Math.abs(dl);if(px<=0)return;
+  const pl=a===PE||b===PE,o=a===PE?b:a,rel=a.v-b.v,before=ds+rel*dt,sg=dl>=0?1:-1;
+  let side=px<.35||before<L-.3;
+  if(side){                                             /* costado */
+    const ma=massOf(a),mb=massOf(b),la=a.lat,lb=b.lat;
+    a.lat=clamp(la+sg*px*mb/(ma+mb),-WALL,WALL);b.lat=clamp(lb-sg*px*ma/(ma+mb),-WALL,WALL);
+    let r=W-Math.abs(a.lat-b.lat);
+    if(r>.001){a.lat=clamp(a.lat+sg*r,-WALL,WALL);r=W-Math.abs(a.lat-b.lat);if(r>.001){b.lat=clamp(b.lat-sg*r,-WALL,WALL);r=W-Math.abs(a.lat-b.lat);}}
+    if(r>.02)side=false;
+    if(pl&&P.crashCD<=0&&state!=='menu'){const psd=P.lat>=o.lat?-1:1;if(P.th*psd>0)P.th=0;P.v*=.93;P.crashCD=.6;damage(.05,'side',psd);onCrash();}
   }
+  if(!side){                                            /* alcance */
+    a.s=b.s-L;
+    if(rel>0){
+      if(pl&&P.crashCD<=0&&state!=='menu'&&rel>2){P.crashCD=.6;damage(.05+Math.min(.22,rel*.0055),a===PE?'front':'rear',-Math.sign(P.lat-o.lat)*Math.min(1,Math.abs(dl)));onCrash();}
+      const m=massOf(a)/(massOf(a)+massOf(b)),vf=b.v+rel*m*.55;b.v=vf;a.v=Math.max(0,vf-Math.min(3,rel*.2));
+    }
+  }
+}
+function contacts(dt){
+  if(mode==='drag')return;const L=ALLC.concat(PE);L.sort((x,y)=>x.s-y.s);
+  for(let k=0;k<3;k++)for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){if(L[j].s-L[i].s>14)break;contact(L[i],L[j],k?0:dt);}
 }
 
 /* ================= IA ================= */
-const laneFree=(car,lat)=>{for(const o of ALLC){if(o===car)continue;const ds=o.s-car.s;if(ds>-6&&ds<26&&Math.abs(o.lat-lat)<2.3)return false;}return true;};
+const nearCars=car=>car.kind==='police'?ALLC:ALLC.concat(PE);
+/* carril libre según tamaños y diferencia de velocidad: mira más lejos cuanto más rápido se acerca */
+const laneFree=(car,lat)=>{for(const o of nearCars(car)){if(o===car)continue;const ds=o.s-car.s,L=(car.len+o.len)/2;
+  if(Math.abs(o.lat-lat)<(widOf(car)+widOf(o))/2+.35&&ds>-(L+1.5+Math.max(0,o.v-car.v)*.7)&&ds<L+9+Math.max(0,car.v-o.v)*1.7)return false;}return true;};
+/* puede pasar de un carril a otro sin atravesar a nadie que vaya al lado */
+const sideFree=(car,lat)=>{const a=Math.min(car.lat,lat),b=Math.max(car.lat,lat);for(const o of nearCars(car)){if(o===car)continue;const L=(car.len+o.len)/2+.6,W=(widOf(car)+widOf(o))/2;
+  if(Math.abs(o.s-car.s)<L&&o.lat>a-W&&o.lat<b+W&&Math.abs(o.lat-lat)<Math.abs(car.lat-lat)+W&&(o.lat-car.lat)*(lat-car.lat)>0)return false;}return true;};
 function pickLat(car,want){
-  if(laneFree(car,want))return want;
-  let best=car.lat,bd=1e9;for(const L of LANES){if(laneFree(car,L)){const d=Math.abs(L-want);if(d<bd){bd=d;best=L;}}}return best;
+  if(laneFree(car,want)&&sideFree(car,want))return want;
+  let best=null,bd=1e9;for(const L of LANES){if(laneFree(car,L)&&sideFree(car,L)){const d=Math.abs(L-want)+Math.abs(L-car.lat)*.6;if(d<bd){bd=d;best=L;}}}
+  if(best!==null)return best;
+  /* nada libre: se queda en su carril si puede, detrás del que va adelante */
+  let q=LANES[0];for(const L of LANES)if(Math.abs(L-car.lat)<Math.abs(q-car.lat))q=L;return sideFree(car,q)?q:car.lat;
 }
-function limitV(e,v){for(const o of ALLC){if(o===e)continue;const ds=o.s-e.s;if(ds>0&&ds<15&&Math.abs(o.lat-e.lat)<1.9&&o.v<v)v=o.v;}return v;}
-function moveLat(e,tgt,dt){const d=clamp(tgt-e.lat,-4.5*dt,4.5*dt);e.lat+=d;e.yaw=clamp(d/dt/Math.max(e.v,12),-0.3,0.3);}
+/* frena a tiempo para no meterse en el de adelante */
+function limitV(e,v){for(const o of nearCars(e)){if(o===e)continue;const ds=o.s-e.s;if(ds<=0||ds>150||o.v>=v)continue;
+  if(Math.abs(o.lat-e.lat)<(widOf(e)+widOf(o))/2+.15){const gap=ds-(e.len+o.len)/2-1.2,m=gap>0?Math.sqrt(o.v*o.v+36*gap):o.v*.96;if(m<v)v=m;}}return v;}
+function moveLat(e,tgt,dt){const LV=e.kind==='rival'?6.5:4.5;const d=clamp(tgt-e.lat,-LV*dt,LV*dt);e.lat+=d;e.yaw=clamp(d/dt/Math.max(e.v,12),-0.3,0.3);}
 
 /* ================= ACTUALIZACIÓN ================= */
 function updatePlayer(dt){
@@ -5378,7 +5537,7 @@ function updatePlayer(dt){
 }
 function updateTraffic(dt){
   ALLC=traffic.concat(rivals,police);
-  for(const t of traffic){t.v=limitV(t,t.v);t.s+=t.v*dt;if(t.s<P.s-60||t.s>P.s+700)placeTraffic(t,280,420);}
+  for(const t of traffic){{const w=limitV(t,t.v0||t.v);t.v+=clamp(w-t.v,-14*dt,3*dt);}t.s+=t.v*dt;if(t.s<P.s-60||t.s>P.s+700)placeTraffic(t,280,420);}
 }
 function updateRivals(dt){
   if(mode==='drag')return;
@@ -5388,8 +5547,7 @@ function updateRivals(dt){
     moveLat(r,pickLat(r,r.lane),dt);
     let vt=Math.min(r.base+clamp((P.s-r.s)*0.04,-4,7)*(r.base/55),r.base*1.04);
     vt=limitV(r,vt);
-    if(P.s>r.s&&P.s-r.s<14&&Math.abs(P.lat-r.lat)<1.9)vt=Math.min(vt,P.v);
-    {const spc=r.spec;if(vt>r.v){const acc=spc.A*Math.max(0.05,1-(r.v/spc.vm)*(r.v/spc.vm));r.v=Math.min(vt,r.v+acc*dt*0.92);}else r.v+=(vt-r.v)*Math.min(1,dt*1.2);}r.s+=r.v*dt;
+    {const spc=r.spec;if(vt>r.v){const acc=spc.A*Math.max(0.05,1-(r.v/spc.vm)*(r.v/spc.vm));r.v=Math.min(vt,r.v+acc*dt*0.92);}else r.v=Math.max(vt,r.v-30*dt);}r.s+=r.v*dt;
     if(!r.fin&&r.s>=M.len){r.fin=true;r.ft=R.time;}
   }
 }
@@ -5402,7 +5560,7 @@ function updatePolice(dt){
     let vt=Math.min(Math.max(66,SPEC.vm*0.97)+C.cops*0.5,P.v*1.02+(gap-8)*0.35);
     vt=limitV(p,Math.max(0,vt));
     p.v+=(vt-p.v)*Math.min(1,dt*1.5);p.s+=p.v*dt;
-    if(P.s-p.s<4.3){p.s=P.s-4.3;
+    const gp=(p.len+SPEC.len)/2+.05;if(P.s-p.s<gp){p.s=P.s-gp;p.v=Math.min(p.v,P.v);
       if(P.ramCD<=0&&Math.abs(p.lat-P.lat)<2.1){P.ramCD=1.2;C.bust=Math.min(1,C.bust+0.14);P.lat+=(P.lat>=p.lat?1:-1)*1.0;shake=0.5;thud(130);damage(.06,'rear',Math.sign(p.lat-P.lat));msg('¡TE EMBISTEN!');}}
     const g=P.s-p.s;
     if(g<14&&Math.abs(p.lat-P.lat)<3)rate+=(14-g)/14*0.22;
@@ -5710,7 +5868,7 @@ function step(dt){
   }
   if(state==='play'||state==='end'||state==='menu'){
     updatePlayer(dt);updateTraffic(dt);updateRivals(dt);updatePolice(dt);
-    for(const o of traffic.concat(rivals))hit(o);
+    contacts(dt);
     modeLogic(dt);
   }else ALLC=traffic.concat(rivals,police);
   if(state==='end'&&endInfo){endT-=dt;if(endT<=0){showEnd(endInfo);endInfo=null;}}
@@ -5841,8 +5999,10 @@ function gRender(dt){
   if(!gDrag)gAng+=dt*0.5;
   gCar.rotation.y=gAng;gMir.rotation.y=gAng;T+=dt;audioUpdate();
   const w=innerWidth,h=innerHeight,asp=w/h;if(Math.abs(gCam.aspect-asp)>.001){gCam.aspect=asp;}
-  const dist=asp<1.2?8.6:5.9;gCam.fov=asp<1.2?34:32;gCam.updateProjectionMatrix();
-  gCam.position.set(0,1.35,dist);gCam.lookAt(0,asp<1.2?0.5:0.15,0);
+  /* distancia justa para que el auto quepa entero en cualquier pantalla mientras gira */
+  const sp_=SPECS[ORD[gi]],rad=Math.hypot(sp_.len/2,sp_.wid/2)+.12;gCam.fov=asp<1.2?34:32;
+  const hx=Math.atan(Math.tan(gCam.fov*Math.PI/360)*asp),dist=Math.max(5.9,rad/Math.sin(hx));gCam.updateProjectionMatrix();
+  gCam.position.set(0,1.35*Math.max(1,dist/8.6),dist);gCam.lookAt(0,.15,0);
   renderer.render(gScene,gCam);
 }
 $('bRetry').addEventListener('click',()=>{if(mode==='drag'){DR.keep=!!DR.adv;DR.adv=false;}startMode(mode);});
@@ -5863,9 +6023,17 @@ window.addEventListener('keydown',e=>{const k=KM[e.code];if(k){keys[k]=1;e.preve
 window.addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0;});
 window.addEventListener('blur',()=>{keys.L=keys.R=keys.N=keys.B=0;});
 
-loadLmGlb('spaceNeedle','spaceNeedle');
 let LOADED=0;const CARQ={},envQ=[];
-function progress(){LOADED++;const p=Math.min(100,Math.round(LOADED/24*100));$('ldb').style.width=p+'%';$('ldp').textContent=p+'%';$('ldt').textContent=MODELS[SPEC.model]?'Cargando rivales':'Cargando tu auto';$('ld').style.display=LOADED<24?'':'none';}
+/* la barra es solo para tu auto; lo demás entra solo, sin hacerte esperar */
+function progress(){LOADED++;if(MODELS[SPEC.model]){$('ldb').style.width='100%';$('ldp').textContent='100%';$('ld').style.display='none';}}
+/* árboles, edificios y monumentos: solo los de la ciudad que se va a ver */
+let envGo=false;const envDone={};
+async function needEnv(c){if(!envGo)return;
+  const L=envQ.filter(q=>!envDone[q[0]+q[1]]&&(q[0]==='tree'?TREEGLB[c.id]===q[1]:(BCITY[c.id]||[]).includes(q[1])));
+  for(const q of L)envDone[q[0]+q[1]]=1;
+  const J=L.map(q=>()=>q[0]==='tree'?loadTreeGlb(q[1]):loadBldGlb(q[1]));
+  if(c.id==='seattle'&&!envDone.needle){envDone.needle=1;J.push(()=>loadLmGlb('spaceNeedle','spaceNeedle'));}
+  await Promise.all([0,1,2].map(async()=>{while(J.length){try{await J.shift()();}catch(e){}}}));}
 const carQ=(...a)=>{CARQ[a[0]]={a,p:null};};
 carQ('skyline','glb_skyline','Material.001',M=>{M.flip=true;});
 carQ('supra','glb_supra','',M=>{M.flip=true;M.recolor=true;});
@@ -5888,17 +6056,24 @@ carQ('bmw','glb_bmw','body',M=>{M.flip=true;},/tire/i);
 const needCar=id=>{const q=CARQ[id];if(!q)return Promise.resolve();return q.p||(q.p=loadModel(...q.a));};
 async function loadAll(){
   store.set('carm',SPEC.model);await needCar(SPEC.model);
-  const here=envQ.filter(q=>q[0]==='tree'?TREEGLB[CITY.id]===q[1]:(BCITY[CITY.id]||[]).includes(q[1])),rest=envQ.filter(q=>!here.includes(q));
-  const env=q=>()=>q[0]==='tree'?loadTreeGlb(q[1]):loadBldGlb(q[1]);
-  const jobs=[...here.map(env),...Object.keys(CARQ).map(id=>()=>needCar(id)),...rest.map(env)];
-  await Promise.all([0,1,2].map(async()=>{while(jobs.length){try{await jobs.shift()();}catch(e){}}}));
+  envGo=true;const traf=['t_corolla','t_jetta','t_mazda2','t_bus'],jobs=[...traf,...Object.keys(CARQ).filter(id=>!traf.includes(id))];
+  await Promise.all([needEnv(CITY),...[0,1,2].map(async()=>{while(jobs.length){try{await needCar(jobs.shift());}catch(e){}}})]);
   /* al final, revisa si hay modelos nuevos en el sitio y actualiza los guardados */
   for(const [p,tag] of nsRev){try{const h=await fetch(p,{method:'HEAD',cache:'no-cache'}),t=h.headers.get('etag')||h.headers.get('last-modified');if(h.ok&&t&&t!==tag){const r=await fetch(p,{cache:'reload'});if(r.ok)(await caches.open('ns-models')).put(p,r);}}catch(e){break;}}
 }
 initViaduct();
 if(location.hash==='#debug')window.__ns={crash,get EV(){return EV},get AC(){return AC},P,sel,LMS:()=>LMS,startMode,resetWorld,CITIES,SPECS,setNow:(s)=>{P.s=s;},get state(){return state;},keys,DR,damage,GB,get EV(){return EV},get AC(){return AC},LOOPS,get PM(){return PM},SPECMAKE:sp=>makeCar('player',sp.color,sp.color,sp),scene,camera,renderer,THREE};
 resetWorld('race',true);showBests();
-requestAnimationFrame(frame);loadAll();
+/* compara la versión abierta con la publicada: lee solo el comienzo de la página, sin usar la copia guardada */
+const VER=+document.querySelector('meta[name=ns-version]').content;$('verN').textContent='Versión '+VER;
+async function checkVer(){const st=$('verS');try{const ac=new AbortController(),r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store',signal:ac.signal});if(!r.ok)throw 0;
+    const rd=r.body.getReader(),td=new TextDecoder();let h='';while(h.length<4000){const q=await rd.read();if(q.done)break;h+=td.decode(q.value,{stream:true});if(/ns-version" content="\d+"/.test(h))break;}ac.abort();
+    const m=h.match(/ns-version" content="(\d+)"/),n=m?+m[1]:0;if(!n)throw 0;
+    if(n>VER){st.textContent='· Hay una nueva: versión '+n;$('verB').classList.remove('hide');$('verB').onclick=()=>location.replace(location.pathname+'?v='+n);}
+    else{st.textContent='· Es la última';$('verB').classList.add('hide');}
+  }catch(e){st.textContent='· No pude revisar si hay otra';}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='menu')checkVer();});
+requestAnimationFrame(frame);loadAll().catch(()=>{});setTimeout(checkVer,1500);
 async function loadModel(id,elId,body,after,gnd){
   try{
     const el=document.getElementById(elId);if(!THREE.GLTFLoader)return;
@@ -5907,7 +6082,7 @@ async function loadModel(id,elId,body,after,gnd){
     else{const r=await(nsPre.id===id?nsPre.p:nsGet('models/'+id+'.glb.gz'));if(!r.ok)return;u=new Uint8Array(await r.arrayBuffer());}
     let buf=u.buffer;
     if(u[0]===0x1f&&u[1]===0x8b){buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
-    await new Promise(done=>new THREE.GLTFLoader().parse(buf,'',gltf=>{try{
+    await new Promise(done=>newGL().parse(buf,'',gltf=>{try{
       const sc=gltf.scene;sc.updateMatrixWorld(true);
       const origs={};sc.traverse(o=>{if(o.isMesh){o.userData.matName=o.material.name;origs[o.material.name]=o.material;}});
       const box=new THREE.Box3().setFromObject(sc),size=new THREE.Vector3(),ctr=new THREE.Vector3();box.getSize(size);box.getCenter(ctr);
