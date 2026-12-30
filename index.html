@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="ns-version" content="41">
+<meta name="ns-version" content="42">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Streets</title>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
@@ -79,7 +79,7 @@ h1+.panel,h2+.panel{margin-top:clamp(3px,1vh,10px)}
 #carScr{background:linear-gradient(0deg,rgba(var(--ink),.8),rgba(var(--ink),0) 46%);pointer-events:none;justify-content:flex-end;align-items:stretch}
 #carScr button{pointer-events:auto}
 .gtop{position:absolute;top:var(--pt);left:var(--pl);right:var(--pr);display:flex;justify-content:space-between}
-#gWait{position:absolute;top:42%;left:0;right:0;text-align:center}
+#gWait{position:absolute;top:44%;left:50%;transform:translateX(-50%);min-height:44px;padding:0 14px;border:0;background:none;white-space:nowrap;letter-spacing:.08em}
 #gCount{font:italic 900 24px/1 var(--disp);letter-spacing:.02em}
 .gar{position:absolute;top:34%;width:clamp(48px,9vmin,64px);height:clamp(48px,9vmin,64px);border:0;background:none;padding:0}
 .gar::before{content:'';position:absolute;inset:0;border-radius:4px;transform:skewX(-11deg);background:rgba(var(--ink),.62);border:1px solid rgba(255,248,236,.34)}
@@ -140,7 +140,7 @@ h1+.panel,h2+.panel{margin-top:clamp(3px,1vh,10px)}
 <div id="carScr" class="ov hide">
   <div class="gtop"><p class="kick" id="gCity"></p><div id="gCount"></div></div>
   <button class="gar L" id="gPrev" aria-label="Auto anterior"></button><button class="gar R" id="gNext" aria-label="Auto siguiente"></button>
-  <p id="gWait" class="kick hide">Cargando auto…</p>
+  <button id="gWait" class="kick hide">Cargando auto…</button>
   <div class="gpanel">
     <div class="grow"><h2 id="gName"></h2><div class="acts"><button class="lnk" id="bBackG">Atrás</button><button class="go" id="bGo">Correr</button></div></div>
     <div class="gstats">
@@ -5950,6 +5950,7 @@ document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{au
 $('bStart').addEventListener('click',()=>{audioStart();$('cMode').textContent=MN[sel.mode];$('menu').classList.add('hide');$('cityScr').classList.remove('hide');buildCity();});
 $('bCred').addEventListener('click',()=>{$('menu').classList.add('hide');$('cred').classList.remove('hide');});
 $('bCredBack').addEventListener('click',()=>{$('cred').classList.add('hide');$('menu').classList.remove('hide');});
+$('gWait').addEventListener('click',()=>{const m=SPECS[ORD[gi]].model;if(!MODELS[m]){needCar(m);gWaitSet();}});
 $('bBackC').addEventListener('click',()=>{showBests();$('cityScr').classList.add('hide');$('menu').classList.remove('hide');});
 $('bNextC').addEventListener('click',()=>{$('cityScr').classList.add('hide');openGarage();});
 
@@ -5970,7 +5971,7 @@ const gCam=new THREE.PerspectiveCamera(32,1,.1,100);
 let garageOn=false,gi=0,gAng=Math.PI+0.6,gCar=null,gMir=null,gLoaded=false,gDrag=null;
 function gCarBuild(){
   const sp=SPECS[ORD[gi]];if(gCar){gScene.remove(gCar);gScene.remove(gMir);}
-  gCar=makeCar('player',sp.color,sp.color,sp);gCar.rotation.order='YXZ';gScene.add(gCar);gLoaded=!!MODELS[sp.model];gCar.visible=gLoaded;$('gWait').classList.toggle('hide',gLoaded);if(!gLoaded)needCar(sp.model);
+  gCar=makeCar('player',sp.color,sp.color,sp);gCar.rotation.order='YXZ';gScene.add(gCar);gLoaded=!!MODELS[sp.model];gCar.visible=gLoaded;if(!gLoaded)needCar(sp.model);gWaitSet();
   {const ud=[];gCar.traverse(o=>{ud.push([o,o.userData]);o.userData={};});gMir=gCar.clone(true);for(const q of ud)q[0].userData=q[1];
    gMir.traverse(o=>{if(o.isMesh&&o.material===shadowMat)o.visible=false;});gMir.scale.y=-1;gMir.position.y=-.02;gMir.visible=gLoaded;gScene.add(gMir);}
 }
@@ -6053,7 +6054,13 @@ carQ('t_corolla','x','',M=>{M.flip=true;});carQ('t_jetta','x','',M=>{M.flip=true
 ['pine','maple','palm'].forEach(i=>envQ.push(['tree',i]));['twin','double','corner','modular','shop','city','b05'].forEach(i=>envQ.push(['bld',i]));
 carQ('ager','x','',M=>{M.flip=true;M.recolor=true;});carQ('huayra','x','body1',M=>{M.flip=true;});carQ('apollo','x','Apollo_IntensaEmozione_2019Base_Material',M=>{M.flip=true;});carQ('hoonicorn','x','Body_Paint',M=>{M.flip=true;});carQ('f1','x','McLaren_F1_1993_By_Alex_Ka',M=>{M.flip=true;});
 carQ('bmw','glb_bmw','body',M=>{M.flip=true;},/tire/i);
-const needCar=id=>{const q=CARQ[id];if(!q)return Promise.resolve();return q.p||(q.p=loadModel(...q.a));};
+/* si un modelo falla (descarga cortada o copia guardada dañada) lo borra, lo baja otra vez y, si aún falla, deja reintentar */
+const needCar=id=>{const q=CARQ[id];if(!q)return Promise.resolve();if(q.p)return q.p;q.fail=false;
+  return q.p=(async()=>{await loadModel(...q.a);
+    if(!MODELS[id]){nsPre.id=null;try{await(await caches.open('ns-models')).delete('models/'+id+'.glb.gz');}catch(e){}await new Promise(r=>setTimeout(r,600));await loadModel(...q.a);}
+    if(!MODELS[id]){q.p=null;q.fail=true;}
+    if(garageOn)gWaitSet();})();};
+function gWaitSet(){const m=SPECS[ORD[gi]].model,q=CARQ[m],w=$('gWait');w.classList.toggle('hide',!!MODELS[m]);w.textContent=q&&q.fail?'No se pudo cargar. Toca para reintentar':'Cargando auto…';}
 async function loadAll(){
   store.set('carm',SPEC.model);await needCar(SPEC.model);
   envGo=true;const traf=['t_corolla','t_jetta','t_mazda2','t_bus'],jobs=[...traf,...Object.keys(CARQ).filter(id=>!traf.includes(id))];
