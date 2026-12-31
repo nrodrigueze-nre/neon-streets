@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="ns-version" content="48">
+<meta name="ns-version" content="49">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Streets</title>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
@@ -4708,7 +4708,7 @@ const CITIES=[
   ridge:{color:0x566f62,snow:0.5,base:25,a1:150,a2:70,a3:22,dots:0,dot:0xffffff},traffic:{pal:[0x2a2a3a,0xd8d8e0,0x3b6fb0,0x8a8fa8,0x1a1a22,0x4a7a5a],suv:.4,pick:.12},
   lms:[{k:'spaceNeedle',name:'Space Needle',side:-1,off:46},{k:'columbia',name:'Columbia Center',side:1,off:42},{k:'greatWheel',name:'Seattle Great Wheel',side:1,off:60},{k:'rainier',name:'Monte Rainier',side:-1,off:560}]}
  ,{id:'losangeles',name:'Los Ángeles',fac:[['plaster',40],['plaster',30],['brick',10],['glass',205],['plaster',200]],bh:[8,26],tall:[.07,70,130],gap:.2,boff:10,tree:['palm',0x5da648],fog:0xe8dcc4,zen:0x4a9ce6,fogFar:620,moon:0xfff6d0,neon:[0xff2fd0,0x00f0ff],lamp:0xffe0a0,ground:0xa49872,
-  ridge:{color:0xa8946a,base:15,a1:120,a2:45,a3:16,dots:0,dot:0xffffff},traffic:{pal:[0xd8d8e0,0x2a2a3a,0xe8e8f0,0xb04040,0x3b6fb0,0xffd400,0x8a8fa8],suv:.35,pick:.15},
+  ridge:{color:0xa8946a,base:15,a1:120,a2:45,a3:16,dots:0,dot:0xffffff,sign:'HOLLYWOOD'},traffic:{pal:[0xd8d8e0,0x2a2a3a,0xe8e8f0,0xb04040,0x3b6fb0,0xffd400,0x8a8fa8],suv:.35,pick:.15},
   lms:[{k:'hollywood',name:'Letrero de Hollywood',side:-1,off:210},{k:'usBank',name:'U.S. Bank Tower',side:1,off:46},{k:'griffith',name:'Observatorio Griffith',side:1,off:120},{k:'capitol',name:'Capitol Records',side:-1,off:36}]}
  ,{id:'barranquilla',name:'Barranquilla',fac:[['plaster',40],['plaster',15],['brick',12],['plaster',50],['glass',200]],bh:[8,22],tall:[.07,45,85],gap:.16,boff:8,tree:['palm',0x58a843],water:true,fog:0xf0dfba,zen:0x4da2e2,fogFar:540,moon:0xfff1b8,neon:[0xffd400,0xff3030],lamp:0xffd88a,ground:0xb6a674,
   ridge:{color:0x8fa070,base:3,a1:12,a2:5,a3:5,dots:0,dot:0xffffff},traffic:{pal:[0xffd400,0xffd400,0xd8d8e0,0xe07020,0x2a2a3a,0x8a8fa8,0xb04040],suv:.2,pick:.18},
@@ -4765,13 +4765,7 @@ const LMB2={
   return {g,glow,tick(tm){ring.rotation.z=tm*0.06;}};
  },
  rainier(side){const g=mount(0x6d7f93,320,230,true);return {g,glow:[]};},
- hollywood(side){
-  const g=new THREE.Group(),glow=[],f=-side;
-  const hill=jitterG(new THREE.ConeGeometry(110,70,12,3),3,70),m=new THREE.Mesh(hill,new THREE.MeshLambertMaterial({color:0x9a8c5a,flatShading:true}));m.position.y=33;g.add(m);
-  const [c,x]=cv(512,64);x.clearRect(0,0,512,64);x.fillStyle='#f6f6f6';x.font='900 58px Arial Black,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('HOLLYWOOD',256,34);
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(64,8),new THREE.MeshBasicMaterial({map:srgbTex(c),transparent:true,side:THREE.DoubleSide}));pl.position.set(0,50,22);pl.rotation.x=-0.3;g.add(pl);
-  return {g,glow};
- },
+ hollywood(){return {g:new THREE.Group(),glow:[]};},   /* el letrero va en los cerros del fondo: buildRidge */
  griffith(side){
   const g=new THREE.Group(),glow=[];
   const hill=new THREE.Mesh(jitterG(new THREE.ConeGeometry(70,46,12,2),2,46),new THREE.MeshLambertMaterial({color:0x9c9460,flatShading:true}));hill.position.y=21;g.add(hill);
@@ -4846,17 +4840,20 @@ function buildRidge(c){
   const r=c.ridge,fogC=new THREE.Color(c.fog);
   const hf=(x,ph)=>r.base+(Math.sin(x*0.006+ph)*0.5+0.5)*r.a1+(Math.sin(x*0.017+2+ph)*0.5+0.5)*r.a2;
   const nz=(x,z)=>((Math.sin(x*.0063+z*.0041+1.3)+Math.sin(x*.0171-z*.0093+2)*.5+Math.sin(x*.0381+z*.0277)*.25+Math.sin(x*.083-z*.061)*.12)/1.87)*.5+.5;
-  const H=(x,z)=>{const dz=sstep(-430,-1150,z),ax=sstep(0,420,Math.abs(x));
+  const H0=(x,z)=>{const dz=sstep(-430,-1150,z),ax=sstep(0,420,Math.abs(x));
     return Math.max(-3,(hf(x,3)*(.25+.75*dz)*(.5+.5*ax)*(.7+.6*nz(x*1.3,z))+nz(x*3,z*3)*r.a3*(.4+dz)-4));};
+  /* cerro del letrero, al final de la avenida */
+  const H=(x,z)=>{const h=H0(x,z);if(!r.sign)return h;const p=236*Math.exp(-Math.pow((x+10)/(x<-10?430:360),2)-Math.pow((z+1120)/255,2))*(.93+.14*nz(x*1.7,z*1.4));return Math.max(h,p)+Math.min(h,p)*.12;};
   const NX=110,NZ=44,X0=-1900,X1=1900,Z0=-430,Z1=-1750;
   const pos=new Float32Array(NX*NZ*3),col=new Float32Array(NX*NZ*3),idx=[];
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X0+(X1-X0)*i/(NX-1),z=Z0+(Z1-Z0)*j/(NZ-1),k=(j*NX+i)*3;pos[k]=x;pos[k+1]=H(x,z);pos[k+2]=z;}
   for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i;idx.push(a,a+NX,a+1,a+1,a+NX,a+NX+1);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
   const nor=geo.attributes.normal.array,base=new THREE.Color(r.color),dark=base.clone().multiplyScalar(.62),rock=new THREE.Color(0x7d766c),snow=new THREE.Color(0xf4f7fb),tmp=new THREE.Color();
-  const thr=r.snow?(r.base+r.a1*r.snow):1e9;
+  const SCRUB=new THREE.Color(0x4f5c30),thr=r.snow?(r.base+r.a1*r.snow):1e9;
   for(let q=0;q<NX*NZ;q++){const x=pos[q*3],y=pos[q*3+1],z=pos[q*3+2],ny=nor[q*3+1],n=nz(x*2.1,z*2.1);
     tmp.copy(base).lerp(dark,n*.8);
+    if(r.sign){const g=nz(x*5.1+40,z*4.3);tmp.lerp(SCRUB,clamp((g-.34)*2.6,0,.85));}
     if(ny<.82)tmp.lerp(rock,clamp((.82-ny)*3.2,0,.85));
     if(y>thr)tmp.lerp(snow,clamp((y-thr)/(r.a1*.2)+(ny-.6),0,1));
     
@@ -4867,6 +4864,12 @@ function buildRidge(c){
       sh.vertexShader='varying vec3 vRp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=position;');
       sh.fragmentShader='varying vec3 vRp;uniform vec3 uHz;\n'+sh.fragmentShader.replace('#include <fog_fragment>','float hzK=smoothstep(200.,1500.,length(vRp.xz))*.78*(1.-clamp(vRp.y/900.,0.,.45));gl_FragColor.rgb=mix(gl_FragColor.rgb,uHz,max(hzK,1.-smoothstep(-3.,22.,vRp.y)));');};
     ridgeG.add(new THREE.Mesh(geo,m));}
+  if(r.sign){   /* letras de cajas: ~400 triángulos y una sola pieza */
+    const LT={H:[[0,.5,.24,1],[.76,.5,.24,1],[.38,.5,.6,.2]],O:[[0,.5,.24,1],[.76,.5,.24,1],[.38,.9,.6,.2],[.38,.1,.6,.2]],L:[[0,.5,.24,1],[.42,.1,.7,.2]],D:[[0,.5,.24,1],[.72,.5,.24,.72],[.34,.9,.6,.2],[.34,.1,.6,.2]],
+      Y:[[.38,.24,.24,.5],[.13,.74,.24,.62,.42],[.63,.74,.24,.62,-.42]],W:[[-.02,.5,.2,1,.15],[.82,.5,.2,1,-.15],[.27,.36,.18,.72,-.2],[.53,.36,.18,.72,.2]]};
+    const parts=[],W=20,Hh=31,st=27,z=-945;[...r.sign].forEach((c,i)=>{const x0=(i-(r.sign.length-1)/2)*st-14,y0=H(x0+W/2,z)+3+[0,1.5,-1,1,-.5,1.5,0,-1.5,1][i%9];
+      for(const [x,y,w,h,a] of LT[c])parts.push({g:new THREE.BoxGeometry(w*W,h*Hh,3),m:new THREE.Matrix4().makeRotationZ(a||0).setPosition(x0+x*W+W*.12,y0+y*Hh,z),c:0xffffff});});
+    const m=new THREE.Mesh(mergeG(parts,true,false),new THREE.MeshBasicMaterial({color:new THREE.Color(0xffffff).lerp(fogC,.12),fog:false,side:THREE.DoubleSide}));m.frustumCulled=false;ridgeG.add(m);}
   const n=r.dots,p=new Float32Array(Math.max(3,n*3));
   for(let i=0;i<n;i++){const x=rnd(-900,900),z=rnd(-760,-470);p[i*3]=x;p[i*3+1]=H(x,z)*rnd(.15,.55)+1;p[i*3+2]=z;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
@@ -6181,7 +6184,7 @@ carQ('aston','glb_aston','GTEAstonMartin_VantageGTE_2020PaintA_Material1',M=>{M.
 carQ('lotus','glb_lotus','paint_shader_opaque',M=>{M.flip=true;},/wheel_tire/);
 carQ('t_corolla','x','Paint_Color',M=>{M.flip=true;});carQ('t_jetta','x','carpaint',M=>{M.flip=true;});carQ('t_mazda2','x','',M=>{M.flip=true;M.recolor=true;M.hue='blue';});carQ('t_bus','x','body',M=>{M.flip=true;});
 ['pine','maple','palm'].forEach(i=>envQ.push(['tree',i]));['twin','double','corner','modular','shop','city','b05'].forEach(i=>envQ.push(['bld',i]));
-carQ('ager','x','',M=>{M.flip=true;M.recolor=true;});carQ('huayra','x','body1',M=>{M.flip=true;});carQ('apollo','x','Apollo_IntensaEmozione_2019Base_Material',M=>{M.flip=true;});carQ('hoonicorn','x','Body_Paint',M=>{M.flip=true;});carQ('f1','x','McLaren_F1_1993_By_Alex_Ka',M=>{M.flip=true;});
+carQ('ager','x','',M=>{M.flip=true;M.recolor=true;});carQ('huayra','x','body1',M=>{M.flip=true;});carQ('apollo','x','Apollo_IntensaEmozione_2019Carbon1M_Material',M=>{M.flip=true;});carQ('hoonicorn','x','Body_Paint',M=>{M.flip=true;});carQ('f1','x','McLaren_F1_1993_By_Alex_Ka',M=>{M.flip=true;});
 carQ('bmw','glb_bmw','body',M=>{M.flip=true;},/tire/i);
 /* si un modelo falla (descarga cortada o copia guardada dañada) lo borra, lo baja otra vez y, si aún falla, deja reintentar */
 const needCar=id=>{const q=CARQ[id];if(!q)return Promise.resolve();if(q.p)return q.p;q.fail=false;
@@ -6191,8 +6194,9 @@ const needCar=id=>{const q=CARQ[id];if(!q)return Promise.resolve();if(q.p)return
     if(garageOn)gWaitSet();})();};
 function gWaitSet(){const m=SPECS[ORD[gi]].model,q=CARQ[m],w=$('gWait');w.classList.toggle('hide',!!MODELS[m]);w.textContent=q&&q.fail?'No se pudo cargar. Toca para reintentar':'Cargando auto…';}
 async function loadAll(){
+  /* modelos rehechos en la v49: se borra la copia vieja del teléfono una sola vez */
+  if(store.get('mv')!=='49'){try{const c=await caches.open('ns-models');for(const m of 'aston impreza bmw hoonicorn mustang civic huracan skyline bugatti huayra porsche f1 ager t_jetta t_corolla t_mazda2 apollo supra lods'.split(' '))await c.delete('models/'+m+'.glb.gz');}catch(e){}store.set('mv','49');nsPre.id=null;}
   store.set('carm',SPEC.model);await needCar(SPEC.model);
-  if(store.get('mv')!=='43'){try{const c=await caches.open('ns-models');for(const m of ['t_corolla','t_jetta'])await c.delete('models/'+m+'.glb.gz');}catch(e){}store.set('mv','43');}
   try{await loadLods();}catch(e){console.warn('lods',e);}
   envGo=true;const traf=['t_corolla','t_jetta','t_mazda2','t_bus'],jobs=[...traf,...Object.keys(CARQ).filter(id=>!traf.includes(id))];
   const calm=async()=>{while(state==='count'||state==='play')await new Promise(r=>setTimeout(r,400));};
