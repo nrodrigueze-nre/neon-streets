@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="ns-version" content="43">
+<meta name="ns-version" content="44">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Streets</title>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
@@ -4026,7 +4026,8 @@ const rgba=(hex,a)=>{const c=new THREE.Color(hex).convertLinearToSRGB();return '
 const srgbTex=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;};
 /* ================= ESCENA ================= */
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
-let pxR=Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(pxR);
+const pxCap=()=>Math.min(window.devicePixelRatio||1,2,Math.max(1,Math.sqrt(2.5e6/(window.innerWidth*window.innerHeight))));
+let pxR=pxCap();renderer.setPixelRatio(pxR);
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xbcd0e6);
@@ -4039,7 +4040,7 @@ window.addEventListener('resize',resize);window.addEventListener('orientationcha
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const hemiL=new THREE.HemisphereLight(0xcfe2ff,0x8a8372,1);scene.add(hemiL);
 const sunL=new THREE.DirectionalLight(0xfff0d8,2.6);sunL.position.set(-58,66,22);scene.add(sunL);scene.add(sunL.target);
-sunL.castShadow=true;sunL.shadow.mapSize.set(3072,3072);
+sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
 {const sc=sunL.shadow.camera;sc.left=-52;sc.right=52;sc.top=58;sc.bottom=-34;sc.near=20;sc.far=280;sunL.shadow.bias=-0.0008;sunL.shadow.normalBias=0.06;}
 const rimL=new THREE.DirectionalLight(0xa8c4ff,0.3);rimL.position.set(40,25,60);scene.add(rimL);
 const NIGHT=false;
@@ -5036,10 +5037,24 @@ function modelMat(M,name,o,color,real){
   if(M.recolor&&!tr_&&o.map&&!o.roughnessMap){p.metalness=Math.min(p.metalness,.05);p.roughness=Math.max(p.roughness,.4);if(real)return modelMats[key]=new THREE.MeshPhysicalMaterial(Object.assign(p,{clearcoat:.6,clearcoatRoughness:.06}));}
   return modelMats[key]=new THREE.MeshStandardMaterial(p);
 }
+/* ================= VERSIÓN LIVIANA =================
+   Cada auto tiene una copia de unos 9.000 triángulos en 2 piezas: es lo que se ve de lejos y lo que hace la sombra siempre. */
+const LODS={},LODM={},SHPROXY=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});let LODR=18;
+const lodMat=c=>LODM[c]||(LODM[c]=new THREE.MeshStandardMaterial(c==='q'?{vertexColors:true,metalness:.15,roughness:.45,side:THREE.DoubleSide}:{color:c,vertexColors:true,metalness:.25,roughness:.26,side:THREE.DoubleSide}));
+async function loadLods(){const r=await nsGet('models/lods.glb.gz');if(!r.ok)return;
+  const b=await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  await new Promise(ok=>newGL().parse(b,'',g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const [id,k]=o.name.split('__');(LODS[id]||(LODS[id]=[])).push({g:o.geometry,m:o.matrixWorld.clone(),k});});ok();},ok));}
+function addLod(w){const u=w.userData,L=LODS[u.M.id];if(!L)return false;
+  u.root.updateMatrix();const A=new THREE.Matrix4().multiplyMatrices(u.root.matrix,u.M.scM);
+  u.lod=L.map(q=>{const m=new THREE.Mesh(q.g,SHPROXY);m.userData.lm=lodMat(q.k==='b'?u.color:'q');m.matrixAutoUpdate=false;m.matrix.multiplyMatrices(A,q.m);m.castShadow=true;w.add(m);return m;});
+  for(const q of u.ms)q.castShadow=false;u.far=null;return true;}
+function lodCar(w,d,pl){const u=w.userData;if(!u.lod&&!addLod(w))return false;
+  const far=!pl&&(u.far?d>LODR-3:d>LODR),sh=d<62;if(far===u.far&&sh===u.sh)return true;
+  u.far=far;u.sh=sh;u.root.visible=!far;for(const m of u.lod){m.material=far?m.userData.lm:SHPROXY;m.castShadow=sh;m.visible=far||sh;}return true;}
 function modelGroup(M,color,sp,real){
   const root=M.tpl.clone(true);
   root.traverse(o=>{if(o.isMesh){o.material=modelMat(M,o.userData.matName,M.orig[o.userData.matName],color,real);o.castShadow=true;}});
-  const w=new THREE.Group();w.add(root);w.rotation.order='YXZ';w.userData.ms=[];root.traverse(o=>{if(o.isMesh&&o.visible&&o.name!=='wB')w.userData.ms.push(o);});root.scale.setScalar(sp.len/M.len);
+  const w=new THREE.Group();w.add(root);w.rotation.order='YXZ';w.userData.M=M;w.userData.root=root;w.userData.color=color;w.userData.ms=[];root.traverse(o=>{if(o.isMesh&&o.visible&&o.name!=='wB')w.userData.ms.push(o);});root.scale.setScalar(sp.len/M.len);
   {const wh={g:[],b:null,a:Math.random()*6,sg:M.flip?1:-1,r:.33};root.traverse(o=>{if(o.name==='wF'||o.name==='wR')wh.g.push(o);else if(o.name==='wB'){wh.b=o;o.castShadow=false;}});if(wh.g.length){wh.r=WHEELS[M.id][0][2]*sp.len;w.userData.wh=wh;}}
   if(M.flip)root.rotation.y=Math.PI;
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(sp.wid+0.9,sp.len+1.1),shadowMat);sh.rotation.x=-Math.PI/2;sh.position.y=0.04;w.add(sh);
@@ -5127,13 +5142,14 @@ const R={time:0,pos:1},D={score:0,chain:0,mult:1,t:0,gap:0,left:90},C={left:75,b
 
 function newCar(kind,color,glow,sp){const mesh=makeCar(kind,color,glow,sp);scene.add(mesh);return {mesh,sp,color,glow,s:0,lat:0,v:0,yaw:0,kind,lane:0,fin:false,ft:0,name:'',len:sp.len};}
 /* colores de calle: los propios de la ciudad más los comunes, sin repetir los de los últimos autos */
+const MAZPAL=[0xf0f1f3,0x8d939b,0xa81e23,0x1d3f7a];
 const STREETPAL=[0xf0f1f3,0x17181c,0x8d939b,0x565c64,0xa81e23,0x1d3f7a,0x6d9fc4,0x2f5b43,0xc7b28c,0xc9591c,0x5c2430],BUSPAL=[0xe9ebee,0xb3262a,0x1f5fa8,0x2f7d4f,0xe0a21c,0xd8651d],lastCol=[];
 function streetColor(bus){const pal=bus?BUSPAL:[...new Set(CITY.traffic.pal)].concat(STREETPAL),fr=pal.filter(c=>!lastCol.includes(c)),c=fr[(Math.random()*fr.length)|0];lastCol.push(c);if(lastCol.length>8)lastCol.shift();return c;}
 function newTraffic(){const tt=CITY.traffic,r=Math.random();let sp;
   if(r<tt.suv)sp=TS.suv;else if(r<tt.suv+tt.pick)sp=TS.pickup;else sp=Math.random()<0.5?TS.sedan:TS.hatch;
   const civ=TCARS;   /* si el modelo aún no llega, el auto lo recibe al cargar */
   {let tw=0;civ.forEach(x=>tw+=x.w);let rr=Math.random()*tw,b=civ[0];for(const x of civ){rr-=x.w;if(rr<=0){b=x;break;}}sp=Object.assign({},sp,{model:b.model,len:b.len,wid:b.wid,bh:b.bh,cabH:b.cabH,cabL:b.cabL,cabZ:b.cabZ});}
-  return newCar('traffic',streetColor(sp.model==='t_bus'),0,sp);}
+  return newCar('traffic',sp.model==='t_mazda2'?MAZPAL[(Math.random()*4)|0]:streetColor(sp.model==='t_bus'),0,sp);}
 function clearCars(){for(const e of traffic.concat(rivals,police))scene.remove(e.mesh);traffic=[];rivals=[];police=[];ALLC=[];}
 function placeTraffic(t,a,b){
   const M=MODES[mode];
@@ -5759,8 +5775,8 @@ function updateHud(){
 /* ================= RENDER DE MUNDO ================= */
 function placeCar(e){
   const m=e.mesh;m.position.set(cx(e.s)+e.lat,0,-e.s);m.rotation.y=-Math.atan(cdx(e.s))-e.yaw;m.visible=(e.s-P.s)<430&&(P.s-e.s)<120&&(state!=='menu'||!!m.userData.ms);
-  const ms=m.userData.ms;if(ms){const nr=Math.abs(e.s-P.s)<70;if(m.userData.sh!==nr){m.userData.sh=nr;for(const q of ms)q.castShadow=nr;}}
-  m.rotation.z=-e.yaw*0.18;if(m.visible&&e.s-P.s<160)spinWheels(m,e.v,e.yaw);
+  const ms=m.userData.ms;if(ms&&m.visible&&!lodCar(m,Math.abs(e.s-P.s),false)){const nr=Math.abs(e.s-P.s)<70;if(m.userData.sh!==nr){m.userData.sh=nr;for(const q of ms)q.castShadow=nr;}}
+  m.rotation.z=-e.yaw*0.18;if(m.visible&&!m.userData.far&&e.s-P.s<160)spinWheels(m,e.v,e.yaw);
 }
 const _v=new THREE.Vector3();
 function carGlow(x,z,rot,len,kind,braking){
@@ -5813,6 +5829,7 @@ function updateWorld(dt){
     }
     if(state!=='menu'&&!l.shown&&Math.abs(ds)<70){l.shown=true;toast('📍 '+l.name+' · '+CITY.name);}
   }
+  if(PM&&PM.userData.ms)lodCar(PM,0,true);
   for(const e of ALLC){placeCar(e);if(e.mesh.visible)carGlow(e.mesh.position.x,e.mesh.position.z,e.mesh.rotation.y,e.len,e.kind,false);}
   PM.position.set(cx(P.s)+P.lat,0,-P.s);PM.rotation.y=-Math.atan(cdx(P.s))-(P.th+P.slip);PM.rotation.order='YXZ';PM.rotation.z=-P.steer*0.05-P.slip*0.15;PM.rotation.x=(keys.B&&state==='play'?-0.018:0)+0.02*nosK;
   PM.visible=state!=='menu'||!!MODELS[SPEC.model];
@@ -5880,13 +5897,16 @@ function step(dt){
   hudT-=dt;if(hudT<=0&&state!=='menu'){hudT=0.1;updateHud();}
 }
 /* si el equipo no sostiene ~45 fps baja la resolución; si bajarla no ayuda (p. ej. modo ahorro a 30 fps) la devuelve */
-const AR={t0:0,n:0,prev:0,old:0,off:false};
+const AR={t0:0,lt:0,n:0,old:0,prev:0,bad:0,low:false,stop:false,off:false};
 function autoRes(now){
   if(AR.off)return;if(!AR.t0||now-AR.lt>400){AR.t0=AR.lt=now;AR.n=0;return;}
-  AR.lt=now;AR.n++;if(now-AR.t0<2500)return;
+  AR.lt=now;AR.n++;if(now-AR.t0<1200)return;
   const ms=(now-AR.t0)/AR.n;AR.t0=now;AR.n=0;
-  if(AR.old){if(ms>AR.prev*.92){pxR=AR.old;AR.off=true;renderer.setPixelRatio(pxR);resize();return;}AR.old=0;}
-  if(ms>22&&pxR>1){AR.prev=ms;AR.old=pxR;pxR=Math.max(1,pxR*.8);renderer.setPixelRatio(pxR);resize();}
+  if(AR.old){if(ms>AR.prev*.94){pxR=AR.old;AR.old=0;AR.stop=true;renderer.setPixelRatio(pxR);resize();return;}AR.old=0;}
+  if(ms<=20.5){AR.bad=0;return;}if(++AR.bad<2)return;AR.bad=0;
+  if(!AR.low){AR.low=true;LODR=10;const S=sunL.shadow;S.mapSize.set(1024,1024);if(S.map){S.map.dispose();S.map=null;}return;}
+  if(!AR.stop&&pxR>1){AR.prev=ms;AR.old=pxR;pxR=Math.max(1,pxR*.8);renderer.setPixelRatio(pxR);resize();}
+  else AR.off=true;
 }
 let last=performance.now(),dtS=1/60;
 function frame(now){
@@ -6068,6 +6088,7 @@ function gWaitSet(){const m=SPECS[ORD[gi]].model,q=CARQ[m],w=$('gWait');w.classL
 async function loadAll(){
   store.set('carm',SPEC.model);await needCar(SPEC.model);
   if(store.get('mv')!=='43'){try{const c=await caches.open('ns-models');for(const m of ['t_corolla','t_jetta'])await c.delete('models/'+m+'.glb.gz');}catch(e){}store.set('mv','43');}
+  try{await loadLods();}catch(e){console.warn('lods',e);}
   envGo=true;const traf=['t_corolla','t_jetta','t_mazda2','t_bus'],jobs=[...traf,...Object.keys(CARQ).filter(id=>!traf.includes(id))];
   await Promise.all([needEnv(CITY),...[0,1,2].map(async()=>{while(jobs.length){try{await needCar(jobs.shift());}catch(e){}}})]);
   /* al final, revisa si hay modelos nuevos en el sitio y actualiza los guardados */
@@ -6103,7 +6124,7 @@ async function loadModel(id,elId,body,after,gnd){
       const holder=new THREE.Group();sc.position.set(-ctr.x,-gy,-ctr.z);holder.add(sc);try{splitWheels({id},sc,holder,box,ctr,Math.max(size.x,size.z));}catch(e){console.warn('llantas',id,e);}
       let tpl=holder,len=Math.max(size.x,size.z);
       if(size.x>size.z){holder.rotation.y=Math.PI/2;tpl=new THREE.Group();tpl.add(holder);}
-      const M={id,tpl,len,body,flip:false,orig:origs};
+      tpl.updateMatrixWorld(true);const M={id,tpl,len,body,flip:false,orig:origs,scM:sc.matrixWorld.clone()};
       if(after)after(M);
       MODELS[id]=M;carCache.clear();
       /* cambia al modelo real solo los autos que lo usan, también en plena carrera */
