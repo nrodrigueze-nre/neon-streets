@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="ns-version" content="47">
+<meta name="ns-version" content="48">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Streets</title>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
@@ -163,7 +163,7 @@ h1+.panel,h2+.panel{margin-top:clamp(3px,1vh,10px)}
 </div>
 <div id="cred" class="ov hide">
   <h2>Créditos</h2>
-  <p class="sub">Peatones: Nathan Animated 003 (Renderpeople, CC-BY, modificado). Modelos 3D de Sketchfab: Skyline R34 (Lexyc16, CC-BY), RX-7 FD (Lexyc16, CC-BY), Supra MK4 (Mike Farrant, CC-BY), Civic Type-R (Jumping Jax, CC-BY), Lancer Evo VI (SIU Car Garage, CC-BY-NC), Impreza WRX STI y Camaro SS (Ddiaz Design, CC-BY-NC-SA), Mustang GT3 (VTX, CC-BY-NC-SA), Porsche 911 (Outlaw Games, CC-BY-NC), Huracán GT3 Evo (Ddiaz Design, CC-BY-NC-SA), Pontiac GTO, Lotus Exige y Aston Martin Vantage GTE (Ddiaz Design, CC-BY-NC-SA), Bugatti Veyron y BMW M3 GT2 (OUTPISTON, CC-BY-NC-SA). Tipografía Barlow (Jeremy Tribby, SIL Open Font License).</p>
+  <p class="sub">Peatones: Nathan Animated 003 (Renderpeople, CC-BY, modificado) y Free 018 Kana Walk (ddd / endonoriko, CC-BY, modificado). Modelos 3D de Sketchfab: Skyline R34 (Lexyc16, CC-BY), RX-7 FD (Lexyc16, CC-BY), Supra MK4 (Mike Farrant, CC-BY), Civic Type-R (Jumping Jax, CC-BY), Lancer Evo VI (SIU Car Garage, CC-BY-NC), Impreza WRX STI y Camaro SS (Ddiaz Design, CC-BY-NC-SA), Mustang GT3 (VTX, CC-BY-NC-SA), Porsche 911 (Outlaw Games, CC-BY-NC), Huracán GT3 Evo (Ddiaz Design, CC-BY-NC-SA), Pontiac GTO, Lotus Exige y Aston Martin Vantage GTE (Ddiaz Design, CC-BY-NC-SA), Bugatti Veyron y BMW M3 GT2 (OUTPISTON, CC-BY-NC-SA). Tipografía Barlow (Jeremy Tribby, SIL Open Font License).</p>
   <button class="go back" id="bCredBack">Volver</button>
 </div>
 <div id="pause" class="ov hide"><h1>Pausa</h1><div class="acts"><button class="go" id="bResume">Continuar</button><button class="lnk" id="bQuitP">Menú</button></div></div>
@@ -4457,20 +4457,22 @@ const PEDN=30,peds=[],pedGeos=[];
   for(let i=0;i<PEDN;i++){const m=new THREE.Mesh(pedGeos[i%6],pm);m.castShadow=true;scene.add(m);peds.push({m,s:0,lat:0,dir:1,sp:1,ph:rnd(0,6)});}}
 /* ---- personas reales: cada archivo trae el ciclo de caminar ya calculado (una malla por cuadro), así no hay huesos que mover ----
    zonas pintables: 1 camiseta, 2 pantalón, 3 piel */
-const PEOPLE=[],PFILES=['per_nathan'];
+const PEOPLE=[],PFILES=['per_nathan','per_kana'];
+/* camiseta, pantalón, piel, pelo */
+const PLOOKS={per_kana:[[0xe9d6b4,0xffffff,0xffffff,0xffffff],[0xf4f4f6,0x2b3a5c,0xf0d8c8,0x55504e],[0xd8475a,0x33363d,0xe6c3ad,0xffffff],[0x3f8fc4,0xffffff,0xb98d74,0x4a4442],[0x2f8f78,0xcdb996,0xffffff,0xb08a70],[0x30323a,0x7f8fae,0xf2ddd0,0x6b5f5a],[0xf0a8bf,0x5b6170,0xd2a88f,0x4a4442],[0xe8b83e,0x3c4f78,0x8f6552,0x3a3634],[0x8c68bf,0xf0ece4,0xe6c3ad,0xffffff],[0xe07a45,0x2c2f36,0xa67a63,0x3a3634]]};
 const PLOOK=[[0xffffff,0xffffff,0xffffff],[0xc8323a,0xb9b0a0,0xe6c3ad],[0x2f6fd0,0x8a8f98,0xb98d74],[0x2c2f36,0xffffff,0xf2ddd0],[0x2f9a62,0xd8c49a,0x8f6552],[0xe9b52c,0xa9b6c8,0xd2a88f],[0x7e4bb0,0x6b7078,0xffffff],[0xe78fb0,0xffffff,0xa67a63],[0x8fc7dc,0xc2a884,0xe6c3ad],[0xd8742c,0x7d8794,0x7f5746]];
 async function loadPeople(){for(const id of PFILES)try{const r=await nsGet('models/'+id+'.bin.gz');if(!r.ok)continue;
   const b=await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,0,64)));
   let o=64;const w=h.v*3,Q=new Int16Array(b.slice(o,o+=h.f*w*2)),U=new Uint16Array(b.slice(o,o+=h.v*4)),I=new Uint16Array(b.slice(o,o+=h.i*2)),N=new Int8Array(b.slice(o,o+=h.f*w)),Z=new Uint8Array(b.slice(o,o+=h.v));
   const url=URL.createObjectURL(new Blob([new Uint8Array(b,o,h.t)],{type:'image/webp'})),img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
   const map=new THREE.Texture(img);map.encoding=THREE.sRGBEncoding;map.flipY=false;map.anisotropy=4;map.needsUpdate=true;
-  const mat=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.85,metalness:0}),uv=new THREE.BufferAttribute(U,2,true),ix=new THREE.BufferAttribute(I,1),P0=[],N0=[];
+  const mat=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.85,metalness:0,side:h.d?THREE.DoubleSide:THREE.FrontSide}),uv=new THREE.BufferAttribute(U,2,true),ix=new THREE.BufferAttribute(I,1),P0=[],N0=[];
   for(let f=0;f<h.f;f++){const p=new Float32Array(w);for(let i=0;i<w;i++){if(f)Q[f*w+i]+=Q[(f-1)*w+i];p[i]=Q[f*w+i]/16000;}P0.push(new THREE.BufferAttribute(p,3));N0.push(new THREE.BufferAttribute(N.slice(f*w,f*w+w),3,true));}
   const sph=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.15),C=[new THREE.Color(0xffffff)];
-  const looks=PLOOK.map(L=>{const c=[C[0],...L.map(x=>new THREE.Color(x))],a=new Uint8Array(h.v*3);for(let i=0;i<h.v;i++){const q=c[Z[i]];a[i*3]=q.r*255;a[i*3+1]=q.g*255;a[i*3+2]=q.b*255;}const col=new THREE.BufferAttribute(a,3,true);
+  const looks=(PLOOKS[id]||PLOOK).map(L=>{const c=[C[0],...L.map(x=>new THREE.Color(x))],a=new Uint8Array(h.v*3);for(let i=0;i<h.v;i++){const q=c[Z[i]]||C[0];a[i*3]=q.r*255;a[i*3+1]=q.g*255;a[i*3+2]=q.b*255;}const col=new THREE.BufferAttribute(a,3,true);
     return P0.map((p,f)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',p);g.setAttribute('normal',N0[f]);g.setAttribute('uv',uv);g.setAttribute('color',col);g.setIndex(ix);g.boundingSphere=sph;return g;});});
-  PEOPLE.push({mat,looks,n:h.f});
-  peds.forEach((p,i)=>{const q=PEOPLE[i%PEOPLE.length];p.F=q.looks[(i*3+(i/PLOOK.length|0))%PLOOK.length];p.m.material=q.mat;p.m.geometry=p.F[0];p.m.scale.setScalar(.93+((i*37)%13)/100);});
+  PEOPLE.push({mat,looks,n:h.f,s:h.s||1.45});
+  peds.forEach((p,i)=>{const q=PEOPLE[i%PEOPLE.length];p.F=q.looks[((i/PEOPLE.length|0)*3+(i%PEOPLE.length)*2)%q.looks.length];p.st=q.s;p.m.material=q.mat;p.m.geometry=p.F[0];p.m.scale.setScalar(.93+((i*37)%13)/100);});
 }catch(e){console.warn('personas',id,e);}}
 function resetPeds(){for(const p of peds){p.s=rnd(-20,330);p.lat=(Math.random()<.5?-1:1)*rnd(HALF+1.2,HALF+3.6);p.dir=Math.random()<.5?1:-1;p.sp=rnd(1.0,1.7);}}
 /* ================= PARTÍCULAS Y BRILLOS ================= */
@@ -5909,7 +5911,7 @@ function updateWorld(dt){
   for(const x of xwalks){if(x.s<P.s-40)x.s+=XN*XSP;x.g.position.set(cx(x.s),0,-x.s);x.g.rotation.y=-Math.atan(cdx(x.s));}
   {const ph=T%13;tlG.color.setHex(ph<9?0x14c850:0x08230f);tlY.color.setHex(ph>=9&&ph<10.5?0xffc800:0x332a08);tlR.color.setHex(ph>=10.5?0xff2418:0x330a0a);}
   for(const p of peds){p.s+=p.dir*p.sp*dt;if(p.s<P.s-30||p.s>P.s+340){p.s=P.s+rnd(30,330);p.lat=(Math.random()<.5?-1:1)*rnd(HALF+1.2,HALF+3.6);p.dir=Math.random()<.5?1:-1;p.sp=rnd(1.0,1.7);}
-    if(p.F){const d=Math.abs(p.s-P.s);p.m.visible=d<240;p.m.castShadow=d<48;p.w=((p.w===undefined?p.ph:p.w)+p.sp*dt/1.45)%1;const g=p.F[(p.w*p.F.length)|0];if(p.m.geometry!==g)p.m.geometry=g;}
+    if(p.F){const d=Math.abs(p.s-P.s);p.m.visible=d<240;p.m.castShadow=d<48;p.w=((p.w===undefined?p.ph:p.w)+p.sp*dt/p.st)%1;const g=p.F[(p.w*p.F.length)|0];if(p.m.geometry!==g)p.m.geometry=g;}
     p.m.position.set(cx(p.s)+p.lat,p.F?.12:0.12+Math.abs(Math.sin(T*6+p.ph))*0.04,-p.s);p.m.rotation.y=-Math.atan(cdx(p.s))+(p.dir>0?Math.PI:0);}
   skyMat.uniforms.uT.value=T;
   {const ls=P.s+22,sx=Math.round(cx(ls)/0.25)*0.25,sz=-Math.round(ls/0.25)*0.25;sunL.target.position.set(sx,0,sz);sunL.position.set(sx-58,66,sz+22);}
